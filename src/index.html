@@ -68,7 +68,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
  <div class="seg"><button id="zIn" aria-label="Hineinzoomen">+</button><button id="zOut" aria-label="Herauszoomen">−</button></div>
 </nav>
 
-<script>setTimeout(()=>{if(!window.__ok)document.getElementById('lt').textContent='3D konnte nicht geladen werden. Seite neu laden oder WebGL im Browser aktivieren.'},20000)</script>
+<script>setTimeout(()=>{const lt=document.getElementById('lt');if(!window.__ok&&lt)lt.textContent='3D konnte nicht geladen werden. Seite neu laden oder WebGL im Browser aktivieren.'},20000)</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -78,6 +78,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 
 const $=id=>document.getElementById(id);
+// Testmodus für deterministische Screenshots: ?test=1 rendert genau einen Frame
+const QS=new URLSearchParams(location.search);const TEST=QS.get('test')==='1';
 const M={L:7,W:3};
 const LAYOUTS={bridge:1,l:1,one:1};
 // Parameter: Modulhöhe, Auskragung OG in Glasfeldern (2 = 0.50 m, 3 = 2.25 m), Treppe, Geländer, Sonnensegel
@@ -156,14 +158,17 @@ const loadSet=dir=>Promise.all([loadTex(dir+'diffuse.jpg',1),loadTex(dir+'roughn
 const applyPBR=(m,p,rx,ry)=>{m.map=p[0];m.roughnessMap=p[1];m.normalMap=p[2];if(rx)m.map.repeat.set(rx,ry??rx),m.roughnessMap.repeat.set(rx,ry??rx),m.normalMap.repeat.set(rx,ry??rx);m.needsUpdate=true};
 const retiling=(p,rx,ry)=>p.map(t=>{const c=t.clone();c.repeat.set(rx,ry);c.needsUpdate=true;return c});
 let hdriRT=null;
-new RGBELoader().load(ASSETS+'hdri/autumn_forest_02_2k.hdr',t=>{hdriRT=pmrem.fromEquirectangular(t);t.dispose();scene.environment=hdriRT.texture},undefined,()=>{});
+const hdriP=new Promise(res=>{new RGBELoader().load(ASSETS+'hdri/autumn_forest_02_2k.hdr',t=>{hdriRT=pmrem.fromEquirectangular(t);t.dispose();scene.environment=hdriRT.texture;res()},undefined,()=>res())});
 // Repeat-Werte spiegeln die bisherigen prozeduralen Texturen (Annahme, per Screenshot nachjustiert)
-quiet(loadSet(ASSETS+'tex/clad/').then(p=>applyPBR(mat.clad,p,4,1)));
-quiet(loadSet(ASSETS+'tex/oak/').then(p=>{applyPBR(mat.floor,p,4,2);applyPBR(mat.floorX,retiling(p,.6,.6))}));
-quiet(loadSet(ASSETS+'tex/deck/').then(p=>applyPBR(mat.deck,p,3,3)));
-quiet(loadSet(ASSETS+'tex/ground/').then(p=>applyPBR(ground.material,p,200)));
+const loads=[hdriP,
+quiet(loadSet(ASSETS+'tex/clad/').then(p=>applyPBR(mat.clad,p,4,1))),
+quiet(loadSet(ASSETS+'tex/oak/').then(p=>{applyPBR(mat.floor,p,4,2);applyPBR(mat.floorX,retiling(p,.6,.6))})),
+quiet(loadSet(ASSETS+'tex/deck/').then(p=>applyPBR(mat.deck,p,3,3))),
+quiet(loadSet(ASSETS+'tex/ground/').then(p=>applyPBR(ground.material,p,200))),
 // Stahl und Rahmen behalten ihre Farbe, bekommen nur Oberflächendetail
-quiet(Promise.all([loadTex(ASSETS+'tex/steel/roughness.jpg'),loadTex(ASSETS+'tex/steel/normal.jpg')]).then(([r,n])=>{r.repeat.set(3,3);n.repeat.set(3,3);for(const m of[mat.steel,mat.frame]){m.roughnessMap=r;m.normalMap=n;m.roughness=1;m.needsUpdate=true}}));
+quiet(Promise.all([loadTex(ASSETS+'tex/steel/roughness.jpg'),loadTex(ASSETS+'tex/steel/normal.jpg')]).then(([r,n])=>{r.repeat.set(3,3);n.repeat.set(3,3);for(const m of[mat.steel,mat.frame]){m.roughnessMap=r;m.normalMap=n;m.roughness=1;m.needsUpdate=true}}))];
+// Settled auch bei Fehlern, damit der Testmodus nie hängt
+const assetsSettled=Promise.allSettled(loads);
 
 // Boden und Lichtung
 const ground=new THREE.Mesh(new THREE.CircleGeometry(420,72),new THREE.MeshStandardMaterial({map:tGround,roughness:1}));
@@ -348,11 +353,23 @@ $('bPar').onclick=()=>{const p=$('pp'),o=p.hidden;p.hidden=!o;$('bPar').classLis
 
 
 function start(d){
+ if(TEST)d=null;
  if(d&&typeof d==='object'){const{p,...r}=d;Object.assign(state,r);if(p)Object.assign(P,p)}
  state.p=P;
  if(!LAYOUTS[state.layout])state.layout='bridge';
+ if(TEST)Object.assign(state,{layout:'bridge',eve:false,mirror:true,dims:true,auto:false}),Object.assign(P,DEF);
  syncPar();
- resize();build();applyLight();sync();go('ecke',true);
+ resize();build();applyLight();sync();
+ if(TEST){
+  // Genau ein Frame nach allen Assets und Fonts: kein Loop, kein Tween, keine Damping-Reste
+  const k=VIEWS[QS.get('view')]?QS.get('view'):'ecke';
+  go(k,true);$('load').remove();
+  (async()=>{await assetsSettled;await document.fonts.ready;
+   controls.update();renderer.render(scene,camera);labels.render(scene,camera);scaleTxt();
+   window.__ok=1;window.__ready=true})();
+  return;
+ }
+ go('ecke',true);
  let first=true;
  renderer.setAnimationLoop(now=>{
   if(tw){let t=Math.min(1,(now-tw.s)/900);t=t<.5?2*t*t:1-((-2*t+2)**2)/2;camera.position.lerpVectors(tw.p0,tw.p1,t);controls.target.lerpVectors(tw.t0,tw.t1,t);if(t>=1)tw=null}
