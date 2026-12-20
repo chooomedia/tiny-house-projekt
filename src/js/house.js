@@ -133,17 +133,23 @@ export function build(){
    // koplanar zum Balkon-Deck (Z-Fight).
    if(onA){house.add(box(4,.06,3,mat.deck,W+2,y+.03,1.5));house.add(box(.3,.012,.3,mat.steel,W+3.6,y+.057,.35,false));const yy=y+.06;house.add(railing(W,.01,L-.01,.01,yy),railing(L-.01,0,L-.01,W,yy),railing(L,W-.01,W,W-.01,yy));C.door={a:BAY*(P.kr-1),b:BAY*P.kr}}
    else{const d=rB[3]-rB[1];house.add(box(W,.06,d,mat.deck,W/2,y+.03,rB[1]+d/2));house.add(box(.3,.012,.3,mat.steel,.4,y+.057,rB[3]-.35,false));const yy=y+.06;house.add(railing(.01,rB[1],.01,10,yy),railing(0,9.99,W,9.99,yy),railing(W-.01,10,W-.01,rB[1],yy));C.door={end:1,a:W/2-.6,b:W/2+.6}}
-   if(P.sail){const p1=V3(W,2*H,z0+L),p2=V3(L+.3,P.mast,10.3),p3=V3(L+.3,P.mast-.4,3.3);house.add(sailMesh(p1,p2,p3));
-    // Segel-Hardware (docs/research/segel.md, Referenz Sonnenmax): Augplatte
-    // (100x60 mm) am Hauswand-Anker, Karabiner (Ø 80 mm, Material-Ø 8 mm) und
-    // Wantenspanner (185 mm, M8) an allen drei Ecken, Bodenhülse (50 cm) an den
-    // Mastfüßen; sailMesh selbst bleibt unverändert.
+   if(P.sail){
+    // Segel ohne Masten (A2): drei Anker an statisch angebundenen Bauteilen -
+    // OG-Dachkante (p1, wie bisher), Deckanker in der fernen Terrassenecke
+    // (p2, bündig im Deck) und der Balkonboden 1. OG (p3, aussen liegende
+    // Ecke). Masten und Bodenhülsen entfallen; die Hardware (Augplatte 100x60,
+    // Karabiner Ø 80/8, Wantenspanner 185 M8, docs/research/segel.md) bleibt an
+    // allen drei Ecken. sailMesh selbst bleibt unverändert. Der Deckanker sitzt
+    // in der fernen statt der nahen Ecke (Abweichung von F1): nah hätte das
+    // Segel als Vorhang in die Fassade gehängt, fern spannt es als Überdachung.
+    const p1=V3(W,2*H,z0+L),p2=V3(6.9,.25,9.9),p3=onA?V3(6.9,H+.06,.2):V3(.15,H+.06,9.8);
+    house.add(sailMesh(p1,p2,p3));
     const cen=p1.clone().add(p2).add(p3).multiplyScalar(1/3);
     for(const p of[p1,p2,p3]){const dir=cen.clone().sub(p).normalize();
      const kb=mesh(new THREE.TorusGeometry(.04,.004,8,20),mat.steel);kb.position.copy(p).add(dir.clone().multiplyScalar(.06));kb.rotation.x=Math.PI/2;house.add(kb);
-     house.add(cyl(p.clone().add(dir.clone().multiplyScalar(.14)),p.clone().add(dir.clone().multiplyScalar(.325)),.012,mat.steel))}
-    house.add(box(.1,.012,.06,mat.steel,W-.06,2*H+.006,z0+L-.05,false));
-    for(const p of[p2,p3]){const base=V3(p.x+.45,0,p.z+(p.z>6?.35:-.35)),dir=p.clone().sub(base).normalize();house.add(cyl(base,base.clone().add(dir.clone().multiplyScalar(.5)),.07,mat.steel));house.add(cyl(base,p,.05,mat.steel))}
+     house.add(cyl(p.clone().add(dir.clone().multiplyScalar(.14)),p.clone().add(dir.clone().multiplyScalar(.325)),.012,mat.steel));
+     // Augplatte bündig am Anker (Deck bzw. Balkonboden bzw. Dachkante).
+     house.add(box(.1,.012,.06,mat.steel,p.x,p.y-.004,p.z,false))}
    }
   }
  }

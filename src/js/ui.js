@@ -89,8 +89,8 @@ $('bAuto').onclick=()=>{state.auto=!state.auto;sync()};
 $('zIn').onclick=()=>zoom(.8);$('zOut').onclick=()=>zoom(1.25);
 controls.addEventListener('start',()=>{tw=null});
 controls.addEventListener('change',()=>{dirty=true});
-const PF={h:v=>v.toFixed(2)+' m',kr:v=>(v==2?'0.50':'2.25')+' m',stair:v=>v.toFixed(2)+' m',auf:v=>v.toFixed(2)+' m',rail:v=>v.toFixed(2)+' m',sag:v=>v.toFixed(2)+' m',mast:v=>v.toFixed(1)+' m'};
-function syncPar(){for(const k in PF){$('p_'+k).value=P[k];const o=$('o_'+k);o.textContent=PF[k](+P[k]);o.classList.toggle('warn',k==='stair'&&P.stair<1.8);if(k==='stair')o.title=P.stair<1.8?'Unter 1.80 m: nur als Nebentreppe empfohlen':''}$('p_sail').checked=P.sail;const t=state.layout==='bridge';['p_kr','p_stair','p_auf','p_rail','p_sag','p_mast','p_sail'].forEach(i=>$(i).disabled=!t)}
+const PF={h:v=>v.toFixed(2)+' m',kr:v=>(v==2?'0.50':'2.25')+' m',stair:v=>v.toFixed(2)+' m',auf:v=>v.toFixed(2)+' m',rail:v=>v.toFixed(2)+' m',sag:v=>v.toFixed(2)+' m'};
+function syncPar(){for(const k in PF){$('p_'+k).value=P[k];const o=$('o_'+k);o.textContent=PF[k](+P[k]);o.classList.toggle('warn',k==='stair'&&P.stair<1.8);if(k==='stair')o.title=P.stair<1.8?'Unter 1.80 m: nur als Nebentreppe empfohlen':''}$('p_sail').checked=P.sail;const t=state.layout==='bridge';['p_kr','p_stair','p_auf','p_rail','p_sag','p_sail'].forEach(i=>$(i).disabled=!t)}
 let rb=0;function rebuild(){cancelAnimationFrame(rb);rb=requestAnimationFrame(()=>{build();applyLight()})}
 $('pp').addEventListener('input',e=>{const id=e.target.id.slice(2);if(id==='sail')P.sail=e.target.checked;else if(id in PF)P[id]=+e.target.value;syncPar();rebuild()});
 $('pReset').onclick=()=>{Object.assign(P,DEF);syncPar();rebuild()};
