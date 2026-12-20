@@ -12,30 +12,43 @@ Interaktiver 3D-Konfigurator für ein modulares Tiny House (3 Module à 7 × 3 m
 
 ## Struktur
 ```
-src/index.html     3D-Konfigurator (Three.js, Single File, keine Build-Pipeline)
+src/index.html     3D-Konfigurator-Shell: Markup, Styles, Importmap, Bootstrap
+src/js/            ES-Module ohne Build-Pipeline: state, scene, materials, forest, assets, house, ui
 src/kosten.html    Kostenrechner, Standort-Check, Vorgangsmodell (Vanilla JS)
 src/assets/        CC0-Assets (HDRI, PBR-Texturen); Lizenzmanifest assets.json, LICENSES.md daraus erzeugt
 docs/grundriss-plan.jpg   Originalplan Modul 7000 × 3000 mm (Ceiling Lighting Layout)
 docs/RECHERCHE.md  Recht, Kosten, Finanzierung, Datenquellen mit Links
 docs/START-PROMPT.md  Einstiegsprompt für die nächste Session
-tools/shot.py      Headless-Screenshot-Test (Playwright-Chromium + SwiftShader)
+tools/shot.py      Visuelles Regressions-Gate: Testmodus-Presets, Pixel-Diff gegen Baselines
+tools/baselines/   Referenz-Screenshots, stack-spezifisch; neu erzeugen mit --update-baseline
+tools/licenses.mjs Erzeugt src/assets/LICENSES.md aus assets.json
+tools/audit-assets.py Prüft Manifest, Dateivollständigkeit und LICENSES.md
 ```
 
 ## Lokal starten und testen
 ```bash
 cd src && python3 -m http.server 8765        # http://localhost:8765/index.html
+python3 tools/shot.py                 # Gate: 4 Presets im Testmodus, Pixel-Diff gegen Baselines;
+                                      # Konsolen- oder Seitenfehler und jede Pixel-Differenz = rot
+python3 tools/shot.py --self-check    # Noise-Floor messen (jedes Preset zweimal rendern)
+python3 tools/shot.py --update-baseline  # Baselines neu erzeugen (andere Hardware, nach Change)
+python3 tools/shot.py --live          # alte Klick-Sequenz a.png-d.png für den Augenschein
+python3 tools/audit-assets.py         # Manifest, Dateivollständigkeit, LICENSES.md-Konsistenz
+node tools/licenses.mjs               # LICENSES.md aus assets.json neu erzeugen
+# Testmodus der Seite: index.html?test=1&view=ecke|front|nah|oben rendert genau einen
+# Frame nach allen Assets und Fonts und setzt window.__ready.
 # Test-Screenshots (lokales three.js statt CDN, falls offline):
 npm i three@0.169.0
 sed 's#https://cdn.jsdelivr.net/npm/three@0.169.0/#/node_modules/three/#g' src/index.html > index.local.html
-python3 tools/shot.py   # erwartet index.html unter http://localhost:8765, Pfad im Skript anpassen
 ```
 
-## 3D-Konfigurator: Architektur (src/index.html)
-- Three.js **0.169.0** per Importmap von jsDelivr (`three`, `three/addons/`). Addons: OrbitControls, Sky, CSS2DRenderer, BufferGeometryUtils.
+## 3D-Konfigurator: Architektur (src/js/, Shell src/index.html)
+- Modulgraph ohne Kreise: `state` ← `scene` ← `materials` ← `forest` ← `assets`, `house` ← `ui`; `index.html` importiert nur `ui` und `state` für die hot-Verdrahtung. Zurückgebundene RenderTargets laufen über Holder-Objekte (`env.rt`, `hdri.rt`, `lamps.list`), importierte `let` wären von aussen nicht ersetzbar. `applyLight()` liegt in `ui.js` - jeder andere Platz erzeugte einen Zyklus.
+- Three.js **0.169.0** per Importmap von jsDelivr (`three`, `three/addons/`). Addons: OrbitControls, Sky, CSS2DRenderer, CSS2DObject, BufferGeometryUtils, RGBELoader.
 - 1 Einheit = 1 Meter. Renderer: ACES-Tonemapping, PCFSoft-Schatten, Sky-Shader + PMREM als Umgebungslicht.
 - Spiegelglas: `CubeCamera` (512) rendert die Szene ohne Haus, `mat.glass.envMap` nutzt das Ergebnis. Neu rendern über `updateRefl()` nach jedem Umbau/Lichtwechsel.
 - Texturen prozedural per Canvas (`tex`, `boards`, `speckle`), weil die claude.ai-Vorschau keine externen Bilder laden darf. Lokal/selbst gehostet können PBR-Texturen und HDRI genutzt werden.
-- Fotorealismus: CC0-Assets aus `src/assets/` werden asynchron nachgeladen (`loadTex`, `loadSet`, `applyPBR`, `quiet` nach dem `mat`-Block). Fehlt ein Asset, bleibt die prozedurale Textur bzw. der Sky-PMREM stehen - die claude.ai-Vorschau läuft dadurch automatisch im Fallback. HDRI (`assets/hdri/`) liefert `scene.environment`, der Sky-Shader bleibt sichtbarer Hintergrund.
+- Fotorealismus: CC0-Assets aus `src/assets/` werden asynchron nachgeladen (`loadTex`, `loadSet`, `applyPBR`, `quiet` in `src/js/assets.js`). Fehlt ein Asset, bleibt die prozedurale Textur bzw. der Sky-PMREM stehen - die claude.ai-Vorschau läuft dadurch automatisch im Fallback. HDRI (`assets/hdri/`) liefert `scene.environment`, der Sky-Shader bleibt sichtbarer Hintergrund.
 - Wald: InstancedMesh (Fichten, Laubbäume, Büsche), deterministischer Zufall `mulberry(seed)`.
 
 ### Koordinaten und Geometrie (vor dem Zentrieren)
@@ -82,7 +95,7 @@ State + Parameter werden über `window.claude.hot.snapshot` gesichert (nur in cl
 1. Fotorealismus lokal: HDRI + PBR-Texturen erledigt (Poly Haven, CC0, `src/assets/`, Fallback prozedural). Offen: glTF-Bäume statt Primitive - dafür braucht es eine geprüfte CC0-.glb-Quelle oder Blender für den Export.
 2. Treppenauge-Geländer im OG, Antritts-/Austrittsdetails.
 3. Innenausbau (Küche, Bett, Sanitär-Objekte) als eigene Gruppe, ein-/ausblendbar.
-4. Code in ES-Module aufteilen (scene, materials, house, forest, ui) ohne Verhalten zu ändern; danach optional Vite oder SvelteKit.
+4. Erledigt (Phase 0): Code liegt in `src/js/{state,scene,materials,forest,assets,house,ui}.js`, Pixel-Diff je Extraktion gruen; danach optional Vite oder SvelteKit.
 5. Parameter mit Kostenrechner koppeln (Flächen, Geländerlänge, Segel, Terrasse → Kostenposten).
 6. Export: Screenshot-Button, Masse als CSV/JSON.
 7. Performance mobil: Schattenauflösung und Baumzahl nach Gerät.
