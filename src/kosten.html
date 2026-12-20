@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiny House Schweiz: Kosten und Vorgehen</title>
+<meta name="claude:search" content="Kostenrechner und Vorgangsmodell für ein 7 x 3 m Modul-Tiny-House in der Schweiz mit eigenem Brunnen und Solar-Inselanlage. Man passt Grundstück, Import, Brunnen, Solar und Abwasser an und sieht die Gesamtkosten, getrennt nach belegten Werten und Annahmen. Dazu Standort-Check mit amtlichen Geodaten-Links und eine abhakbare Schritt-für-Schritt-Liste bis zur Baubewilligung.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f4ee,#101511);--card:light-dark(#fff,#18201a);--ink:light-dark(#1b211c,#e9ece6);--mut:light-dark(#5d675f,#a3ada4);--g:#1f5a3a;--gl:light-dark(#e3efe6,#1d3326);--wood:#b07a45;--red:#c2410c;--line:light-dark(#d9d4c8,#2b352d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-stretch:112%;font-weight:800;line-height:1.05;margin:0 0 .4em}h2{font-size:clamp(26px,4vw,36px)}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}section{padding:44px 0}
+a{color:var(--g)}:root[data-theme=dark] a{color:#7fd3a2}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) a{color:#7fd3a2}}
+.tag{font-size:12px;padding:1px 7px;border-radius:9px;white-space:nowrap}.q{background:var(--gl);color:inherit}.a{background:light-dark(#fbe9d8,#3a2a1a)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--g);color:#f3f7f2;padding:36px 0 40px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:32px;align-items:center}
+header h1{font-size:clamp(32px,5vw,52px)}header p{max-width:60ch;color:#d6e6da}
+.plan{width:100%;height:auto}
+.kpis{display:flex;flex-wrap:wrap;gap:22px;margin-top:18px}.kpis b{display:block;font-size:30px;font-stretch:112%}
+@media(max-width:800px){.hero{grid-template-columns:1fr}}
+</style>
+<header><div class="w hero">
+<div>
+<h1>Tiny House 7 × 3 m: Was es wirklich kostet und wie man vorgeht</h1>
+<p>Modul nach eurem Grundriss, gestellt in einer Bauzone, mit eigenem Brunnen und Solar-Inselanlage. Alle Werte lassen sich anpassen. Jeder Posten ist als <span class="tag q" style="color:#1b211c">Quelle</span> oder <span class="tag a" style="color:#1b211c">Annahme</span> markiert.</p>
+<div class="kpis"><div><b>21 m²</b>Grundfläche Modul</div><div><b id="kTot">–</b>Gesamtkosten (Rechner)</div><div><b id="kAnn">–</b>davon Annahmen</div></div>
+</div>
+<svg class="plan" viewBox="0 0 760 380" role="img" aria-label="Grundriss 7 mal 3 Meter mit Wohnraum und Nasszelle">
+<rect x="20" y="40" width="720" height="300" fill="#2a6f48" rx="6"/>
+<rect x="40" y="60" width="680" height="260" fill="#c89a68"/>
+<g stroke="#a77e52" stroke-width="2">
+<line x1="40" y1="100" x2="530" y2="100"/><line x1="40" y1="150" x2="530" y2="150"/><line x1="40" y1="200" x2="530" y2="200"/><line x1="40" y1="250" x2="530" y2="250"/><line x1="40" y1="290" x2="530" y2="290"/></g>
+<rect x="530" y="60" width="14" height="260" fill="#14261b"/>
+<rect x="544" y="60" width="176" height="60" fill="#3b3b3b"/>
+<rect x="600" y="170" width="40" height="70" fill="#e5e5e5" stroke="#999"/>
+<rect x="300" y="52" width="110" height="10" fill="#bfe6f0"/>
+<g fill="#14261b"><circle cx="90" cy="95" r="6"/><circle cx="260" cy="95" r="6"/><circle cx="420" cy="135" r="6"/><circle cx="470" cy="135" r="6"/><circle cx="510" cy="135" r="6"/><circle cx="100" cy="275" r="6"/><circle cx="220" cy="275" r="6"/><circle cx="340" cy="275" r="6"/><circle cx="440" cy="275" r="6"/><circle cx="510" cy="275" r="6"/></g>
+<text x="280" y="200" font-size="22" fill="#14261b" text-anchor="middle" font-family="Archivo">Wohnen / Schlafen ≈ 17 m²</text>
+<text x="632" y="275" font-size="18" fill="#14261b" text-anchor="middle" font-family="Archivo">Nasszelle</text>
+<text x="355" y="45" font-size="15" fill="#f3f7f2" text-anchor="middle" font-family="Archivo">Eingang / Glasfront</text>
+<text x="380" y="370" font-size="20" fill="#f3f7f2" text-anchor="middle" font-family="Archivo">7000 mm</text>
+<text x="12" y="190" font-size="20" fill="#f3f7f2" text-anchor="middle" font-family="Archivo" transform="rotate(-90 12 190)">3000 mm</text>
+</svg>
+</div></header>
+
+<style>
+.calc{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:start}
+fieldset{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:0 0 16px;padding:14px 16px}
+legend{font-weight:700;font-stretch:112%;padding:0 6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row label{font-size:15px}.row small{display:block;color:var(--mut);font-size:13px}
+input[type=number]{font:inherit;font-size:16px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:right;min-height:44px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--wood);outline-offset:2px}
+.sum{position:sticky;top:16px;background:var(--card);border:2px solid var(--g);border-radius:12px;padding:18px}
+.sum .tot{font-size:42px;font-weight:800;font-stretch:112%;line-height:1}
+.bar{margin:10px 0}.bar div{display:flex;justify-content:space-between;font-size:14px}.bar i{display:block;height:10px;background:var(--g);border-radius:5px}
+.bar.ann i{background:var(--wood)}
+button{font:inherit;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--g);background:var(--g);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+@media(max-width:860px){.calc{grid-template-columns:1fr}.sum{position:static}}
+</style>
+<section><div class="w">
+<h2>Kostenrechner</h2>
+<p style="color:var(--mut);max-width:70ch">Startwerte sind ein Beispiel für ein Grundstück im ländlichen Mittelland/Jura. Ersetzt jede <span class="tag a">Annahme</span> durch eine echte Offerte, sobald ihr sie habt.</p>
+<div class="calc">
+<form id="f" onsubmit="return false"></form>
+<aside class="sum">
+<div style="color:var(--mut)">Total inkl. Reserve</div>
+<div class="tot" id="tot">–</div>
+<div id="split" style="margin:6px 0 14px;font-size:14px"></div>
+<div id="bars"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button id="cp" type="button">Aufstellung kopieren</button><button id="rs" type="button" class="ghost">Startwerte</button></div>
+<p style="font-size:13px;color:var(--mut);margin:12px 0 0">Ohne Grundstückskauf: <b id="noLand">–</b></p>
+</aside>
+</div>
+</div></section>
+
+<style>
+.dark{background:var(--g);color:#f3f7f2}.dark a{color:#fff}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.lk{background:rgba(255,255,255,.08);border-radius:10px;padding:16px}.lk h3{margin:0 0 6px;font-size:18px}
+.lk p{margin:0 0 8px;font-size:15px;color:#d6e6da}
+code{font-size:13px;overflow-wrap:anywhere;background:rgba(0,0,0,.25);padding:2px 5px;border-radius:4px}
+</style>
+<section class="dark"><div class="w">
+<h2>Standort-Check mit amtlichen Daten</h2>
+<p style="max-width:70ch;color:#d6e6da">Diese Seite darf keine fremden Server abfragen. Die Links öffnen die amtlichen Karten direkt. Die API-Endpunkte sind für eine eigene App (z.B. n8n oder SvelteKit) gedacht.</p>
+<div class="grid3" id="links"></div>
+</div></section>
+
+<style>
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.steps input{width:26px;height:26px;margin:4px 0 0;accent-color:var(--g)}
+.steps b{display:block}.steps span{color:var(--mut);font-size:15px}
+.steps li.done b{text-decoration:line-through;color:var(--mut)}
+.prog{height:10px;background:var(--line);border-radius:5px;margin:8px 0 18px}.prog i{display:block;height:100%;background:var(--g);border-radius:5px;width:0}
+</style>
+<section><div class="w">
+<h2>Vorgangsmodell: vom Suchen bis zum Einzug</h2>
+<div class="prog"><i id="pg"></i></div>
+<ol class="steps" id="steps"></ol>
+</div></section>
+
+<style>
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.rule{border-left:4px solid var(--red);background:var(--card);padding:12px 14px;border-radius:0 10px 10px 0}
+.rule b{display:block;margin-bottom:4px}
+footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
+</style>
+<section style="padding-top:0"><div class="w">
+<h2>Fünf Regeln, an denen das Projekt scheitern kann</h2>
+<div class="rules" id="rules"></div>
+</div></section>
+<footer><div class="w">Keine Rechtsberatung. Verbindlich sind Gemeinde und kantonale Ämter. Stand der Recherche: Dezember 2026.</div></footer>
+
+<script>
+{
+const F=[
+ ['Grundstück',[
+  ['land','Grundstücksfläche (m²)',200,'a','Haus 21 m² plus Grenzabstände, je nach Gemeinde'],
+  ['lp','Bodenpreis (CHF/m²)',200,'a','Vergleich: Liedertswil BL 196 (Ø 2021-24), Kanton Jura 150 (2021)'],
+  ['nk','Kaufnebenkosten (%)',3,'a','Notar, Grundbuch, Handänderung je nach Kanton']]],
+ ['Modul und Import',[
+  ['mod','Modul ab Werk (CHF)',25000,'a','Durch die Offerte des Herstellers ersetzen'],
+  ['fr','Fracht China bis Grundstück (CHF)',6000,'a','Seefracht-Richtwert ab ca. 2700 USD, dazu Überbreite und Lkw'],
+  ['zoll','Zoll (CHF)',0,'a','Industriezölle seit 2024 aufgehoben, Tarif bei tares.ch prüfen'],
+  ['mwst','Einfuhr-MWST (%)',8.1,'q','Normalsatz, auf Zollwert inkl. Fracht']]],
+ ['Bewilligung und Anpassung',[
+  ['pl','Planer, Statik, Energienachweis (CHF)',6000,'a','Baugesuch braucht Pläne nach Schweizer Normen'],
+  ['geb','Baubewilligungsgebühr (CHF)',1500,'a','Je nach Gemeinde'],
+  ['el','Elektro-Abnahme und Anpassung (CHF)',4000,'a','Sicherheitsnachweis nach NIV durch kontrollberechtigte Person']]],
+ ['Aufstellen',[
+  ['fu','Fundament, z.B. Schraubfundamente (CHF)',5000,'a',''],
+  ['kr','Kran und Montage (CHF)',3000,'a',''],
+  ['zu','Zufahrt, Anschlussgebühren (CHF)',5000,'a','']]],
+ ['Wasser und Abwasser',[
+  ['bt','Brunnen: Bohrtiefe (m)',30,'a','Hydrogeologe klärt die Tiefe'],
+  ['bm','Brunnen: Kosten pro Meter (CHF)',200,'a','In DE meist 80-200 EUR/m, Schweiz eher darüber'],
+  ['bp','Pumpe, Filter, Ausbau (CHF)',4000,'a',''],
+  ['bb','Bohr-/Gewässerschutzbewilligung (CHF)',250,'q','Beispiel SO: Grundgebühr Sondierung CHF 250'],
+  ['wa','Wasseranalyse und Aufbereitung (CHF)',1500,'a',''],
+  ['ab','Abwasser: Kanalanschluss oder Kleinkläranlage (CHF)',15000,'a','Abwasser gehört zur Erschliessung']]],
+ ['Strom (Insel)',[
+  ['kwp','PV-Leistung (kWp)',5,'a','Winter beachten: Heizung braucht viel Strom'],
+  ['pkwp','Kosten pro kWp (CHF)',2000,'a',''],
+  ['kwh','Batteriespeicher (kWh)',15,'a',''],
+  ['pkwh','Kosten pro kWh Speicher (CHF)',700,'a','']]],
+ ['Reserve',[['res','Reserve (%)',15,'a','Unvorhergesehenes, Nachforderungen der Behörde']]]
+];
+const D={};F.forEach(g=>g[1].forEach(r=>D[r[0]]=r[2]));
+const f=document.getElementById('f');
+f.innerHTML=F.map(([g,rs])=>`<fieldset><legend>${g}</legend>${rs.map(([id,l,v,s,n])=>`<div class="row"><label for="${id}">${l} <span class="tag ${s}">${s=='q'?'Quelle':'Annahme'}</span>${n?`<small>${n}</small>`:''}</label><input type="number" id="${id}" value="${v}" min="0" step="any" inputmode="decimal"></div>`).join('')}</fieldset>`).join('');
+const v=i=>+document.getElementById(i).value||0;
+const chf=n=>'CHF '+Math.round(n).toLocaleString('de-CH');
+let last=[];
+function calc(){
+ const land=v('land')*v('lp'),nk=land*v('nk')/100;
+ const imp=v('mod')+v('fr')+v('zoll'),mw=imp*v('mwst')/100;
+ const grp=[
+  ['Grundstück',land+nk],
+  ['Modul und Import',imp+mw],
+  ['Bewilligung und Anpassung',v('pl')+v('geb')+v('el')],
+  ['Aufstellen',v('fu')+v('kr')+v('zu')],
+  ['Wasser und Abwasser',v('bt')*v('bm')+v('bp')+v('bb')+v('wa')+v('ab')],
+  ['Strom (Insel)',v('kwp')*v('pkwp')+v('kwh')*v('pkwh')]];
+ const sub=grp.reduce((a,b)=>a+b[1],0),res=sub*v('res')/100,tot=sub+res;
+ grp.push(['Reserve',res]);
+ const q=mw+v('bb'),ann=tot-q;
+ last=grp;
+ const mx=Math.max(...grp.map(g=>g[1]),1);
+ document.getElementById('tot').textContent=chf(tot);
+ document.getElementById('kTot').textContent=chf(tot);
+ document.getElementById('kAnn').textContent=Math.round(ann/tot*100||0)+' %';
+ document.getElementById('split').innerHTML=`Belegt: <b>${chf(q)}</b> · Annahmen: <b>${chf(ann)}</b>`;
+ document.getElementById('noLand').textContent=chf(tot-(land+nk)*(1+v('res')/100));
+ document.getElementById('bars').innerHTML=grp.map(([n,x])=>`<div class="bar"><div><span>${n}</span><span>${chf(x)}</span></div><i style="width:${x/mx*100}%"></i></div>`).join('');
+}
+f.addEventListener('input',calc);calc();
+document.getElementById('rs').onclick=()=>{for(const k in D)document.getElementById(k).value=D[k];calc()};
+document.getElementById('cp').onclick=async e=>{const t=last.map(([n,x])=>n+': '+chf(x)).join('\n')+'\nTotal: '+document.getElementById('tot').textContent;try{await navigator.clipboard.writeText(t);e.target.textContent='Kopiert'}catch{e.target.textContent='Kopieren nicht möglich'}setTimeout(()=>e.target.textContent='Aufstellung kopieren',1800)};
+
+const L=[
+ ['Bauzonen Schweiz','Harmonisierte Bauzonen des ARE. Zeigt, ob ein Grundstück überhaupt in einer Bauzone liegt.','https://map.geo.admin.ch/?layers=ch.are.bauzonen','Karte öffnen','api3.geo.admin.ch/rest/services/api/MapServer/ch.are.bauzonen'],
+ ['Gemeindetypen (Ruhe)','ARE-Typologie: ländlich, peripher, touristisch. Hilft, abgelegene Gemeinden zu finden.','https://map.geo.admin.ch/?layers=ch.are.gemeindetypen','Karte öffnen','api3.geo.admin.ch/rest/services/api/MapServer/ch.are.gemeindetypen'],
+ ['ÖREB-Kataster','Alle öffentlich-rechtlichen Einschränkungen pro Parzelle (Zone, Waldabstand, Gewässerschutz). PDF-Auszug pro Grundstück.','https://www.cadastre.ch/oereb','Zum ÖREB-Kataster','ÖREB-Webservice: GetEGRID, GetExtractById (JSON/XML)'],
+ ['Bodenpreise Kanton Zürich','Gewichteter Median Bauland in CHF/m² als offene CSV-Daten.','https://www.web.statistik.zh.ch/ogd/data/KANTON_ZUERICH_199.csv','CSV laden',''],
+ ['Bodenpreise Basel-Landschaft','Einer der wenigen Kantone mit Bodenpreisstatistik bis auf Gemeindeebene.','https://www.baselland.ch/politik-und-behorden/direktionen/finanz-und-kirchendirektion/daten-statistik/abteilung-statistik/publikationen-und-statistiken/bau-und-boden','Statistik öffnen',''],
+ ['Waldpreise (falls Wald dazugehört)','Zürcher Waldstatistik, Median 2021: CHF 2.10 pro m².','https://www.zueriwald.ch/waldeigentuemer/privatwald/','Quelle öffnen','']
+];
+document.getElementById('links').innerHTML=L.map(([t,d,u,b,a])=>`<div class="lk"><h3>${t}</h3><p>${d}</p><a href="${u}">${b}</a>${a?`<p style="margin-top:8px">API: <code>${a}</code></p>`:''}</div>`).join('');
+
+const S=[
+ ['Nutzung festlegen','Hauptwohnsitz oder Ferien? In Gemeinden mit über 20 % Zweitwohnungen ist eine neue Zweitwohnung nicht bewilligungsfähig.'],
+ ['Gemeinden vorfiltern','Bauzonen- und Gemeindetypen-Karte nutzen: ländlich, Bauzone vorhanden, kein Zweitwohnungs-Hotspot, Bahn- oder Postautoanschluss.'],
+ ['Grundstücke suchen','Portale (Homegate, ImmoScout24, Newhome), Gemeindeverwaltung direkt anfragen, Bauern mit Restparzellen in der Bauzone, lokale Treuhänder/Makler.'],
+ ['ÖREB-Auszug ziehen','Zone, Ausnützung, Grenz- und Waldabstand, Gewässerschutzbereich und Gefahrenzonen der Parzelle prüfen.'],
+ ['Bauvoranfrage an die Gemeinde','Grundriss, Fotos, Datenblatt des Moduls, Plan für Wasser/Strom/Abwasser schicken und fragen: Ist das autark bewilligungsfähig? Kostet wenig, verhindert Fehlkauf.'],
+ ['Hydrogeologie klären','Kantonale Fachstelle: Ist Grundwasser da, braucht es eine Bohr- und Nutzungsbewilligung, wie tief?'],
+ ['Hersteller prüfen','Statik für Schnee- und Windlasten nach SIA, Dämmwerte für Energienachweis, Elektroplan für Schweizer Installation, Brandschutz. Schriftlich bestätigen lassen.'],
+ ['Kaufvertrag mit Vorbehalt','Kauf nur mit Bedingung «rechtskräftige Baubewilligung» abschliessen, wenn der Verkäufer mitmacht.'],
+ ['Baugesuch einreichen','Über das kantonale eBau-Portal oder auf Papier. KI kann Texte, Beschriebe und Checklisten vorbereiten; unterschreiben und verantworten müsst ihr bzw. der Planer.'],
+ ['Auflage und Einsprachen','Öffentliche Auflage abwarten, Einsprachen beantworten.'],
+ ['Import und Verzollung','Spediteur mit Verzollung beauftragen, Einfuhr-MWST einplanen, Überbreite-Transport organisieren.'],
+ ['Fundament, Brunnen, PV','Arbeiten erst nach rechtskräftiger Bewilligung starten.'],
+ ['Elektro-Abnahme','Sicherheitsnachweis nach NIV durch kontrollberechtigte Person.'],
+ ['Bauabnahme und Wohnsitz','Abnahme durch die Gemeinde, danach Anmeldung des Wohnsitzes.']
+];
+const K='th-steps';let st={};try{st=JSON.parse(localStorage.getItem(K))||{}}catch{}
+const ol=document.getElementById('steps');
+function drawS(){ol.innerHTML=S.map(([t,d],i)=>`<li class="${st[i]?'done':''}"><input type="checkbox" id="s${i}" data-i="${i}" ${st[i]?'checked':''} aria-label="${t} erledigt"><div><b>${i+1}. ${t}</b><span>${d}</span></div></li>`).join('');document.getElementById('pg').style.width=(Object.values(st).filter(Boolean).length/S.length*100)+'%'}
+ol.addEventListener('change',e=>{st[e.target.dataset.i]=e.target.checked;try{localStorage.setItem(K,JSON.stringify(st))}catch{}drawS()});drawS();
+
+const R=[
+ ['Wald ist tabu','Rodungen sind verboten (Art. 5 WaG). Ein Wohnhaus im Wald ist nicht bewilligungsfähig.'],
+ ['Nur in der Bauzone','Ein Tiny House gehört nach dem Gutachten der Law Clinic Uni Luzern grundsätzlich in die Bauzone.'],
+ ['Erschliessung','Bewilligung nur bei erschlossenem Land: Zufahrt, Wasser, Energie, Abwasser (Art. 19 und 22 RPG). Ob Brunnen und PV als Erschliessung reichen, entscheidet die Gemeinde.'],
+ ['Brunnen braucht Bewilligung','Bohrungen sind gewässerschutzrechtlich bewilligungspflichtig, im Wallis unabhängig von der Lage.'],
+ ['Elektro nach Schweizer Recht','Fest angeschlossene Installationen brauchen einen Sicherheitsnachweis nach NIV, ausgestellt von einer kontrollberechtigten Person.']
+];
+document.getElementById('rules').innerHTML=R.map(([t,d])=>`<div class="rule"><b>${t}</b>${d}</div>`).join('');
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
