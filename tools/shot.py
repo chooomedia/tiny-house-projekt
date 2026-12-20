@@ -2,7 +2,8 @@ import asyncio
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+        # Playwright-Chromium statt festem Chrome-Pfad (Linux-Annahme entfernt)
+        b=await p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         pg=await b.new_page(viewport={'width':1280,'height':760})
         errs=[]
         pg.on('pageerror',lambda e: errs.append('PAGEERR '+str(e)))
