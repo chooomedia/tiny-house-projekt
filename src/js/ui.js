@@ -2,7 +2,7 @@
 // applyLight wohnt hier, weil es Szene, Assets, Haus und Materialien beruehrt -
 // jeder andere Platz im Modulgraphen wuerde einen Zyklus erzeugen.
 import * as THREE from 'three';
-import {$,QS,TEST,LAYOUTS,DEF,P,VIEWS,state,reduce} from './state.js';
+import {$,QS,TEST,LAYOUTS,DEF,P,VIEWS,state,reduce,LED_PRESETS} from './state.js';
 import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmrem,env,sun,QUAL} from './scene.js';
 import {mat,applyGlass} from './materials.js';
 import {assetsSettled,hdri,hdriEve} from './assets.js';
@@ -62,7 +62,9 @@ function applyLight(){
  hemi.intensity=n?.12:e?.22:.6;renderer.toneMappingExposure=n?.9:e?.8:.62;
  scene.fog=new THREE.FogExp2(n?0x0a0f14:e?0xb98a6c:0xb5c3c6,n?.02:e?.011:.009);
  lamps.list.forEach(l=>l.intensity=n?60:e?45:0);mat.panel.emissiveIntensity=n?3.5:e?2.5:0;
- mat.led.emissiveIntensity=n?4:e?2:0;leds.list.forEach(o=>o.visible=e||n);if(e||n)ensureComposer();
+ // LED-Farbe und -Helligkeit aus state.led (A11); die Basis-Intensität kommt
+ // vom Lichtmodus, state.led.int ist ein zusätzlicher Faktor.
+ mat.led.emissive.set(state.led.color);mat.led.emissiveIntensity=(n?4:e?2:0)*(state.led.int??1);leds.list.forEach(o=>o.visible=e||n);if(e||n)ensureComposer();
  applyGlass();updateRefl();
  // Schatten erst NACH der Spiegelkamera neu berechnen (A16): updateRefl
  // blendet das Haus aus und würde die Schattenkarte sonst ohne Haus füllen.
@@ -93,6 +95,11 @@ let rb=0;function rebuild(){cancelAnimationFrame(rb);rb=requestAnimationFrame(()
 $('pp').addEventListener('input',e=>{const id=e.target.id.slice(2);if(id==='sail')P.sail=e.target.checked;else if(id in PF)P[id]=+e.target.value;syncPar();rebuild()});
 $('pReset').onclick=()=>{Object.assign(P,DEF);syncPar();rebuild()};
 $('bPar').onclick=()=>{const p=$('pp'),o=p.hidden;p.hidden=!o;$('bPar').classList.toggle('on',o);$('bPar').setAttribute('aria-expanded',o)};
+// LED-Regler (A11): Presets, freier Farbwähler, Helligkeitsfaktor.
+function syncLedUi(){$('p_ledColor').value=state.led.color;$('p_ledInt').value=state.led.int;$('o_ledInt').textContent=(+state.led.int).toFixed(2);$('ledPre').querySelectorAll('button').forEach(b=>b.classList.toggle('on',LED_PRESETS[b.dataset.p]===state.led.color))}
+$('ledPre').addEventListener('click',e=>{const b=e.target.closest('button')?.dataset.p;if(!b)return;state.led.preset=b;state.led.color=LED_PRESETS[b];syncLedUi();applyLight()});
+$('p_ledColor').addEventListener('input',e=>{state.led.color=e.target.value;state.led.preset='';syncLedUi();applyLight()});
+$('p_ledInt').addEventListener('input',e=>{state.led.int=+e.target.value;syncLedUi();applyLight()});
 
 
 function start(d){
@@ -101,7 +108,7 @@ function start(d){
  state.p=P;
  if(!LAYOUTS[state.layout])state.layout='bridge';
  if(TEST)Object.assign(state,{layout:'bridge',eve:false,night:false,mirror:true,dims:true,auto:false}),Object.assign(P,DEF);
- syncPar();
+ syncPar();syncLedUi();
  resize();build();applyLight();sync();
  if(TEST){
   // Genau ein Frame nach allen Assets und Fonts: kein Loop, kein Tween, keine Damping-Reste

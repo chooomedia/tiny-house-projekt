@@ -59,6 +59,9 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
  <label>Geländer<output id="o_rail"></output><input type="range" id="p_rail" min="0.9" max="1.1" step="0.05"></label>
  <label>Segel-Durchhang<output id="o_sag"></output><input type="range" id="p_sag" min="0" max="0.5" step="0.05"></label>
  <label>Masthöhe<output id="o_mast"></output><input type="range" id="p_mast" min="2.6" max="4.2" step="0.1"></label>
+ <div class="row" id="ledPre" role="group" aria-label="LED-Farbpreset"><button data-p="warm" type="button">Warm</button><button data-p="neutral" type="button">Neutral</button><button data-p="kalt" type="button">Kalt</button><button data-p="gruen" type="button">Grün</button></div>
+ <label>LED-Farbe<input type="color" id="p_ledColor" value="#ffd9a0"></label>
+ <label>LED-Helligkeit<output id="o_ledInt"></output><input type="range" id="p_ledInt" min="0.2" max="1.5" step="0.05"></label>
  <div class="row"><label class="ck"><input type="checkbox" id="p_sail"> Sonnensegel</label><button id="pReset" type="button">Standard</button></div>
 </form>
 <nav class="hud bar" aria-label="Steuerung">

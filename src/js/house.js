@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {$,P,state,M} from './state.js';
-import {scene,cubeCam,renderer} from './scene.js';
+import {scene,cubeCam,renderer,MOB} from './scene.js';
 import {mat} from './materials.js';
 import {metrics} from './metrics.js';
 
@@ -74,7 +74,11 @@ function stair(cx,cz,R,y0,rise){
  return {g,n,s};
 }
 function railing(x0,z0,x1,z1,y){const g=new THREE.Group(),len=Math.hypot(x1-x0,z1-z0),h=P.rail,o=new THREE.Group();o.position.set((x0+x1)/2,y,(z0+z1)/2);o.rotation.y=-Math.atan2(z1-z0,x1-x0);
- o.add(box(len,h-.04,.02,mat.rail,0,(h-.04)/2,0,false),box(len,.04,.06,mat.steel,0,h-.02,0));g.add(o);return g}
+ o.add(box(len,h-.04,.02,mat.rail,0,(h-.04)/2,0,false),box(len,.04,.06,mat.steel,0,h-.02,0));
+ // LED-Linie auf dem Handlauf (A11, Geländer-Oberkante): 2 mm versenkt, damit
+ // keine Fläche koplanar zum Handlauf liegt.
+ const led=box(len,.015,.025,mat.led,0,h+.0055,0,false);o.add(led);leds.list.push(led);
+ g.add(o);return g}
 function sailMesh(p1,p2,p3){
  const g=new THREE.Group(),A=[p1,p2,p3],c=A.reduce((s,p)=>s.add(p),V3(0,0,0)).multiplyScalar(1/3);
  const Q=A.map(p=>p.clone().add(c.clone().sub(p).normalize().multiplyScalar(.4)));
@@ -101,6 +105,8 @@ export function build(){
   mods.push(A,B);
   house.add(box(W-2*F,2.35,1.16,mat.wet,W/2,.25+1.175,F+.58));
   house.add(box(4,.25,7,mat.deck,W+2,.125,3+3.5));
+  // LED an den Aussenkanten der Terrasse (A11); mobil weggelassen (reduzierte Qualität).
+  if(!MOB){const f1=box(.03,.015,7,mat.led,W+3.985,.2555,6.5,false),f2=box(4,.015,.03,mat.led,W+2,.2555,9.985,false);house.add(f1,f2);leds.list.push(f1,f2)}
   if(top){
    const z0=3-BAY*P.kr,C={x:0,z:z0,lv:1,r:1,glassEnds:true};
    A.holeR={...hole,...toLocal(A,sx,sz)};C.holeF={...hole,...toLocal(C,sx,sz)};C.holeR={...hole,...toLocal(C,sx,sz)};mods.push(C);
@@ -118,6 +124,9 @@ export function build(){
    {const th=doorS+doorT-.12,e=new THREE.Group();e.position.set(Math.sin(th)*(ra+.03),0,Math.cos(th)*(ra+.03));e.rotation.y=th-Math.PI/2;e.add(box(.03,.9,.05,mat.steel,0,doorH/2-.15,0,false));auf.add(e)}
    const lid=mesh(new THREE.CylinderGeometry(ra+.08,ra+.08,.05,48),mat.frame);lid.position.y=P.auf+.025;auf.add(lid);
    const drain=mesh(new THREE.CylinderGeometry(.045,.045,.12,12),mat.steel);drain.position.set(Math.sin(doorS+Math.PI)*(ra+.02),P.auf+.05,Math.cos(doorS+Math.PI)*(ra+.02));auf.add(drain);
+   // LED-Ringe am Aufbau (A11): Lichtkranz am Deckelrand und an der Fusslinie;
+   // mobil weggelassen (reduzierte Qualität).
+   if(!MOB)for(const [ry,rr] of[[P.auf+.05,ra+.08],[.03,ra+.01]]){const t=mesh(new THREE.TorusGeometry(rr,.012,8,48),mat.led,false);t.rotation.x=Math.PI/2;t.position.y=ry;auf.add(t);leds.list.push(t)}
    house.add(auf);
    const rA=[W,0,L,W],rB=[0,Math.max(3,z0+L),W,10],onA=area(rA)>=area(rB),y=H;
    // Balkonablauf-Platte 3 mm über Belag (A16/Schritt 5), sonst Oberkante
