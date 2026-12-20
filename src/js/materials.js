@@ -33,7 +33,6 @@ export const mat={
  panel:new THREE.MeshStandardMaterial({color:0x202020,emissive:0xffc58a,emissiveIntensity:0}),
  person:new THREE.MeshStandardMaterial({color:0x9aa3a6,roughness:.7}),
  glass:new THREE.MeshPhysicalMaterial({color:0x9fb0b4,metalness:1,roughness:.03}),
- door:new THREE.MeshPhysicalMaterial({color:0xb7c2c2,metalness:.85,roughness:.07}),
  rail:new THREE.MeshPhysicalMaterial({color:0xdcebea,roughness:.05,transparent:true,opacity:.3}),
  frost:new THREE.MeshStandardMaterial({color:0xf2f4f3,roughness:.9,transparent:true,opacity:.85}),
  steel:new THREE.MeshStandardMaterial({color:0xb9c0c3,metalness:.9,roughness:.3}),

@@ -43,9 +43,13 @@ function moduleMesh(m){
  for(const end of[0,1]){if(m.open?.includes(end))continue;const x=end?L-.06:.06;
   if(m.glassEnds){g.add(box(.04,gh,W-2*F,mat.glass,end?L-.03:.03,gy,W/2,false),box(.08,gh,.06,mat.frame,end?L-.05:.05,gy,W/2))}
   else g.add(box(.1,gh,W-2*F,mat.clad,x,gy,W/2))}
- if(m.door){const d=m.door,dh=gh-.06,o=d.end?V3(L+.02,gy,(d.a+d.b)/2):V3((d.a+d.b)/2,gy,-.02),w=d.b-d.a,horiz=!d.end;
+ if(m.door){const d=m.door,dh=gh-.06,o=d.end?V3(L+.02,gy,(d.a+d.b)/2):V3((d.a+d.b)/2,gy,-.02),w=d.b-d.a;
+  // Glas-Schiebesystem mit schmalen Profilen (Bautiefe 65 mm nach WICSLIDE-zweibahnig,
+  // docs/research/schiebetuer.md): Glasfüllung 25 mm (innerhalb der referenzierten
+  // 24-32 mm), Mittelsteg als
+  // Flügelteilung; das Glas läuft im Façaden-Modus (mat.glass, Spiegel via applyGlass).
   const p=new THREE.Group();p.position.copy(o);if(d.end)p.rotation.y=Math.PI/2;
-  p.add(box(w,dh,.03,mat.door,0,0,0,false),box(w,.05,.05,mat.frame,0,dh/2,0),box(w,.05,.05,mat.frame,0,-dh/2,0),box(.05,dh,.05,mat.frame,-w/2,0,0),box(.05,dh,.05,mat.frame,w/2,0,0),box(.03,.9,.05,mat.steel,w/2-.16,-.05,-.04));
+  p.add(box(w-.05,dh-.05,.025,mat.glass,0,0,0,false),box(w,.05,.065,mat.frame,0,dh/2,0),box(w,.05,.065,mat.frame,0,-dh/2,0),box(.05,dh,.065,mat.frame,-w/2,0,0),box(.05,dh,.065,mat.frame,w/2,0,0),box(.04,dh-.05,.065,mat.frame,0,0,0),box(.03,.9,.05,mat.steel,w/2-.16,-.05,-.04));
   g.add(p)}
  if(m.wet)g.add(box(1.5,2.3,W-.4,mat.wet,L-.95,.25+1.15,W/2));
  if(m.frost)g.add(box(m.frost[1]-m.frost[0],gh,.02,mat.frost,(m.frost[0]+m.frost[1])/2,gy,.1,false));
