@@ -11,6 +11,9 @@ import {metrics} from './metrics.js';
 
 // Haus: alle Masse in Metern, Koordinaten vor dem Zentrieren
 const W=M.W,L=M.L,BAY=L/4,F=.14;
+// Lichte Kellerhöhe unter dem Hauskern (ANNAHME, kein Regler; docs/research/keller.md,
+// Entscheid F2): die Treppe läuft vom Kellerboden bis unters OG-Dach durch.
+const KEL_T=2.2;
 const house=new THREE.Group();export const dims=new THREE.Group();scene.add(house,dims);
 export const lamps={list:[]};
 // LED-Kanten-Leisten: Sichtbarkeit schaltet applyLight in ui.js (bei Tag aus,
@@ -116,10 +119,19 @@ export function build(){
   if(!MOB){const f1=box(.03,.015,7,mat.led,W+3.985,.2555,6.5,false),f2=box(4,.015,.03,mat.led,W+2,.2555,9.985,false);house.add(f1,f2);leds.list.push(f1,f2)}
   if(top){
    const z0=3-BAY*P.kr,C={x:0,z:z0,lv:1,r:1,glassEnds:true};
-   A.holeR={...hole,...toLocal(A,sx,sz)};C.holeF={...hole,...toLocal(C,sx,sz)};C.holeR={...hole,...toLocal(C,sx,sz)};mods.push(C);
+   // Durchbrüche: A-Boden (neue Keller-Treppe), A-Dach, C-Boden, C-Dach - alle um
+   // denselben Punkt (sx,sz); die Treppe führt vom Kellerboden (-KEL_T) bis 2H.
+   A.holeF={...hole,...toLocal(A,sx,sz)};A.holeR={...hole,...toLocal(A,sx,sz)};C.holeF={...hole,...toLocal(C,sx,sz)};C.holeR={...hole,...toLocal(C,sx,sz)};mods.push(C);
    // Spindeltreppe bis ans OG-Dach (2H) weitergeführt (Beschluss 2026-12-20);
    // der Aufbau sitzt als Glassylinder auf dem C-Dach um denselben Durchbruch.
-   const st=stair(sx,sz,R,.25,2*H);house.add(st.g);info=` · Treppe Ø ${P.stair.toFixed(2)} m · ${st.n} × ${(2*H/st.n*100).toFixed(1)} cm`;
+   const st=stair(sx,sz,R,-KEL_T,2*H+KEL_T);house.add(st.g);info=` · Treppe Ø ${P.stair.toFixed(2)} m · ${st.n} × ${((2*H+KEL_T)/st.n*100).toFixed(1)} cm`;
+   // Treppenauge-Geländer (A7): Ring um den Durchbruch auf C-Boden (Oberkante
+   // H+.25), Glasscheibe + Handlauf + LED-Kante. Die A-Dach-Öffnung liegt unter
+   // C und ist nicht begehbar; die C-Dach-Öffnung umschliesst der Aufbau.
+   {const rr=hole.r+.02,y=H+.25,h=P.rail;
+    const wall=mesh(new THREE.CylinderGeometry(rr,rr,h-.04,48,1,true),mat.rail,false);wall.position.set(sx,y+(h-.04)/2,sz);house.add(wall);
+    const hr=mesh(new THREE.TorusGeometry(rr,.025,8,48),mat.steel);hr.rotation.x=Math.PI/2;hr.position.set(sx,y+h-.02,sz);house.add(hr);
+    const led=mesh(new THREE.TorusGeometry(rr,.012,8,48),mat.led,false);led.rotation.x=Math.PI/2;led.position.set(sx,y+h+.005,sz);house.add(led);leds.list.push(led);}
    // Aufbau: r = Treppen-R + Wandaufbau .07 je Seite (Annahme, analog F=.14);
    // Glassatz im Façaden-Modus (mat.glass, Spiegel via applyGlass), gebogene
    // Schiebetür mit Schmal-Profil, flacher Deckel mit Ablauf (Kleinzylinder).
