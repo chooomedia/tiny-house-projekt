@@ -5,3 +5,5 @@ b.png
 c.png
 d.png
 __pycache__/
+.DS_Store
+tools/shots/
