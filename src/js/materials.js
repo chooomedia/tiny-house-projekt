@@ -11,19 +11,24 @@ const rnd=mulberry(7);
 function tex(w,h,draw,rx=1,ry=rx,color=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(color)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=aniso;return t}
 function speckle(g,w,h,base,cols,n,sz){g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<n;i++){g.globalAlpha=.3+rnd()*.55;g.fillStyle=cols[i%cols.length];const s=1+rnd()*sz;g.fillRect(rnd()*w,rnd()*h,s,s*(.6+rnd()))}g.globalAlpha=1}
 function boards(g,w,h,c,n,vert){const bw=(vert?w:h)/n;for(let i=0;i<n;i++){const k=.8+rnd()*.32;g.fillStyle=`rgb(${c[0]*k|0},${c[1]*k|0},${c[2]*k|0})`;vert?g.fillRect(i*bw,0,bw,h):g.fillRect(0,i*bw,w,bw);g.strokeStyle='rgba(0,0,0,.16)';g.lineWidth=1;for(let j=0;j<16;j++){const o=i*bw+rnd()*bw,d=()=>rnd()*5-2.5;g.beginPath();if(vert){g.moveTo(o,0);g.bezierCurveTo(o+d(),h*.33,o+d(),h*.66,o,h)}else{g.moveTo(0,o);g.bezierCurveTo(w*.33,o+d(),w*.66,o+d(),w,o)}g.stroke()}g.fillStyle='rgba(0,0,0,.55)';vert?g.fillRect(i*bw,0,2,h):g.fillRect(0,i*bw,w,2)}}
-const tClad=tex(512,512,(g,w,h)=>boards(g,w,h,[52,40,32],12,true));
+// Dielen in Längsrichtung der Fläche: auf der Fassade (Endfläche, u quer) horizontale
+// Bohlen, auf der Terrasse (oben, v entlang z) senkrechte Streifen im Texturrum.
+// Die Breite ergibt sich aus Repeat und Bohlenzahl je Tile (Annahme ~13-16 cm).
+const tClad=tex(512,512,(g,w,h)=>boards(g,w,h,[52,40,32],12,false),2,1.5);
 const tOak=tex(512,512,(g,w,h)=>boards(g,w,h,[196,150,104],8,false),4,2);
 const tOakX=tOak.clone();tOakX.repeat.set(.6,.6);tOakX.needsUpdate=true;
-const tDeck=tex(512,512,(g,w,h)=>boards(g,w,h,[150,104,66],10,false),3,3);
+const tDeck=tex(512,512,(g,w,h)=>boards(g,w,h,[150,104,66],10,true),3,3);
 export const tGround=tex(512,512,(g,w,h)=>speckle(g,w,h,'#3a3925',['#4b4a2c','#5c4e33','#2c3820','#6e5c3c','#3f5229','#7a6a48'],9000,3),110);
 export const tGrass=tex(512,512,(g,w,h)=>speckle(g,w,h,'#4b6630',['#5d7a38','#3d5824','#6f8a45','#4a5f2c','#80984f'],9000,2.4),24);
 export const tFade=tex(256,256,(g,w,h)=>{const r=g.createRadialGradient(w/2,h/2,w*.28,w/2,h/2,w/2);r.addColorStop(0,'#fff');r.addColorStop(1,'#000');g.fillStyle=r;g.fillRect(0,0,w,h)},1,1,false);
 
 export const mat={
  frame:new THREE.MeshStandardMaterial({color:0x1b1e20,roughness:.5,metalness:.65}),
- clad:new THREE.MeshStandardMaterial({map:tClad,roughness:.85}),
+ // Lärche: die CC0-Maps bleiben die Basis, der warme Ton ist eine Annahme
+ // (docs/research/laerche.md), über material.color multipliziert.
+ clad:new THREE.MeshStandardMaterial({color:0xdd9257,map:tClad,roughness:.85}),
  floor:new THREE.MeshStandardMaterial({map:tOak,roughness:.55}),
- deck:new THREE.MeshStandardMaterial({map:tDeck,roughness:.8}),
+ deck:new THREE.MeshStandardMaterial({color:0xcf8a52,map:tDeck,roughness:.8}),
  wet:new THREE.MeshStandardMaterial({color:0x2d2f30,roughness:.35}),
  panel:new THREE.MeshStandardMaterial({color:0x202020,emissive:0xffc58a,emissiveIntensity:0}),
  person:new THREE.MeshStandardMaterial({color:0x9aa3a6,roughness:.7}),

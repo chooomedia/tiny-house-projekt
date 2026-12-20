@@ -30,7 +30,7 @@ export const hdriEve={rt:null};
 const hdriEveP=new Promise(res=>{new RGBELoader().load(ASSETS+'hdri/dark_autumn_forest_2k.hdr',t=>{hdriEve.rt=pmrem.fromEquirectangular(t);t.dispose();res()},undefined,()=>res())});
 // Repeat-Werte spiegeln die bisherigen prozeduralen Texturen (Annahme, per Screenshot nachjustiert)
 const loads=[hdriP,hdriEveP,
-quiet(loadSet(ASSETS+'tex/clad/').then(p=>applyPBR(mat.clad,p,4,1))),
+quiet(loadSet(ASSETS+'tex/clad/').then(p=>applyPBR(mat.clad,p,2,1.5))),
 quiet(loadSet(ASSETS+'tex/oak/').then(p=>{applyPBR(mat.floor,p,4,2);applyPBR(mat.floorX,retiling(p,.6,.6))})),
 quiet(loadSet(ASSETS+'tex/deck/').then(p=>applyPBR(mat.deck,p,3,3))),
 quiet(loadSet(ASSETS+'tex/ground/').then(p=>applyPBR(ground.material,p,200))),
