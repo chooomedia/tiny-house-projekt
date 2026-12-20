@@ -115,13 +115,21 @@ export function build(){
    const drain=mesh(new THREE.CylinderGeometry(.045,.045,.12,12),mat.steel);drain.position.set(Math.sin(doorS+Math.PI)*(ra+.02),P.auf+.05,Math.cos(doorS+Math.PI)*(ra+.02));auf.add(drain);
    house.add(auf);
    const rA=[W,0,L,W],rB=[0,Math.max(3,z0+L),W,10],onA=area(rA)>=area(rB),y=H;
-   if(onA){house.add(box(4,.06,3,mat.deck,W+2,y+.03,1.5));const yy=y+.06;house.add(railing(W,.01,L-.01,.01,yy),railing(L-.01,0,L-.01,W,yy),railing(L,W-.01,W,W-.01,yy));C.door={a:BAY*(P.kr-1),b:BAY*P.kr}}
-   else{const d=rB[3]-rB[1];house.add(box(W,.06,d,mat.deck,W/2,y+.03,rB[1]+d/2));const yy=y+.06;house.add(railing(.01,rB[1],.01,10,yy),railing(0,9.99,W,9.99,yy),railing(W-.01,10,W-.01,rB[1],yy));C.door={end:1,a:W/2-.6,b:W/2+.6}}
+   if(onA){house.add(box(4,.06,3,mat.deck,W+2,y+.03,1.5));house.add(box(.3,.012,.3,mat.steel,W+3.6,y+.054,.35,false));const yy=y+.06;house.add(railing(W,.01,L-.01,.01,yy),railing(L-.01,0,L-.01,W,yy),railing(L,W-.01,W,W-.01,yy));C.door={a:BAY*(P.kr-1),b:BAY*P.kr}}
+   else{const d=rB[3]-rB[1];house.add(box(W,.06,d,mat.deck,W/2,y+.03,rB[1]+d/2));house.add(box(.3,.012,.3,mat.steel,.4,y+.054,rB[3]-.35,false));const yy=y+.06;house.add(railing(.01,rB[1],.01,10,yy),railing(0,9.99,W,9.99,yy),railing(W-.01,10,W-.01,rB[1],yy));C.door={end:1,a:W/2-.6,b:W/2+.6}}
    if(P.sail){const p1=V3(W,2*H,z0+L),p2=V3(L+.3,P.mast,10.3),p3=V3(L+.3,P.mast-.4,3.3);house.add(sailMesh(p1,p2,p3));
     for(const p of[p2,p3])house.add(cyl(V3(p.x+.45,0,p.z+(p.z>6?.35:-.35)),p,.05,mat.steel))}
   }
  }
  for(const m of mods)house.add(moduleMesh(m));
+ // Entwässerung minimal sichtbar (docs/research/entwaesserung.md): je Dachrand ein
+ // Attikaablauf bündig (30x30 cm nach DACHFIX-POINT, Edelstahl) mit Notüberlauf als
+ // Anstauring (Ø 189 mm, Höhe 35 mm); Terrassenrinne als Schlitz mit Oberkante auf
+ // Belagshöhe (Drainfix-Prinzip); Balkonabläufe flush (siehe Balcony-Branches).
+ const drainAt=(x,y,z)=>{house.add(box(.3,.012,.3,mat.steel,x,y-.006,z,false));const r=mesh(new THREE.CylinderGeometry(.0945,.0945,.035,20),mat.steel);r.position.set(x+.42,y+.0175,z);house.add(r)};
+ drainAt(6.3,H,2.6);
+ if(lay!=='one'){drainAt(.5,H,9.5);house.add(box(3.9,.02,.05,mat.frame,5,.24,9.96,false))}
+ if(top)drainAt(2.3,2*H,3-BAY*P.kr+6.5);
  const c=new THREE.Box3().setFromObject(house).getCenter(V3(0,0,0));
  house.position.set(-c.x,0,-c.z);house.updateMatrixWorld(true);
  const bb=new THREE.Box3().setFromObject(house);
