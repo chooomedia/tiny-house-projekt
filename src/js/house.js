@@ -98,8 +98,22 @@ export function build(){
   house.add(box(4,.25,7,mat.deck,W+2,.125,3+3.5));
   if(top){
    const z0=3-BAY*P.kr,C={x:0,z:z0,lv:1,r:1,glassEnds:true};
-   A.holeR={...hole,...toLocal(A,sx,sz)};C.holeF={...hole,...toLocal(C,sx,sz)};mods.push(C);
-   const st=stair(sx,sz,R,.25,H);house.add(st.g);info=` · Treppe Ø ${P.stair.toFixed(2)} m · ${st.n} × ${(H/st.n*100).toFixed(1)} cm`;
+   A.holeR={...hole,...toLocal(A,sx,sz)};C.holeF={...hole,...toLocal(C,sx,sz)};C.holeR={...hole,...toLocal(C,sx,sz)};mods.push(C);
+   // Spindeltreppe bis ans OG-Dach (2H) weitergeführt (Beschluss 2026-12-20);
+   // der Aufbau sitzt als Glassylinder auf dem C-Dach um denselben Durchbruch.
+   const st=stair(sx,sz,R,.25,2*H);house.add(st.g);info=` · Treppe Ø ${P.stair.toFixed(2)} m · ${st.n} × ${(2*H/st.n*100).toFixed(1)} cm`;
+   // Aufbau: r = Treppen-R + Wandaufbau .07 je Seite (Annahme, analog F=.14);
+   // Glassatz im Façaden-Modus (mat.glass, Spiegel via applyGlass), gebogene
+   // Schiebetür mit Schmal-Profil, flacher Deckel mit Ablauf (Kleinzylinder).
+   const ra=R+.07,doorH=P.auf-.08,doorT=.9,doorS=Math.PI/2-doorT/2;
+   const auf=new THREE.Group();auf.position.set(sx,2*H,sz);
+   const wall=mesh(new THREE.CylinderGeometry(ra,ra,P.auf,48,1,true),mat.glass,false);wall.position.y=P.auf/2;auf.add(wall);
+   const door=mesh(new THREE.CylinderGeometry(ra+.006,ra+.006,doorH,24,1,true,doorS,doorT),mat.glass,false);door.position.y=doorH/2;auf.add(door);
+   for(const s of[-1,1]){const th=doorS+(doorT/2)*s,e=new THREE.Group();e.position.set(Math.sin(th)*ra,0,Math.cos(th)*ra);e.rotation.y=th-Math.PI/2;e.add(box(.03,doorH,.03,mat.frame,0,doorH/2,0,false));auf.add(e)}
+   {const th=doorS+doorT-.12,e=new THREE.Group();e.position.set(Math.sin(th)*(ra+.03),0,Math.cos(th)*(ra+.03));e.rotation.y=th-Math.PI/2;e.add(box(.03,.9,.05,mat.steel,0,doorH/2-.15,0,false));auf.add(e)}
+   const lid=mesh(new THREE.CylinderGeometry(ra+.08,ra+.08,.05,48),mat.frame);lid.position.y=P.auf+.025;auf.add(lid);
+   const drain=mesh(new THREE.CylinderGeometry(.045,.045,.12,12),mat.steel);drain.position.set(Math.sin(doorS+Math.PI)*(ra+.02),P.auf+.05,Math.cos(doorS+Math.PI)*(ra+.02));auf.add(drain);
+   house.add(auf);
    const rA=[W,0,L,W],rB=[0,Math.max(3,z0+L),W,10],onA=area(rA)>=area(rB),y=H;
    if(onA){house.add(box(4,.06,3,mat.deck,W+2,y+.03,1.5));const yy=y+.06;house.add(railing(W,.01,L-.01,.01,yy),railing(L-.01,0,L-.01,W,yy),railing(L,W-.01,W,W-.01,yy));C.door={a:BAY*(P.kr-1),b:BAY*P.kr}}
    else{const d=rB[3]-rB[1];house.add(box(W,.06,d,mat.deck,W/2,y+.03,rB[1]+d/2));const yy=y+.06;house.add(railing(.01,rB[1],.01,10,yy),railing(0,9.99,W,9.99,yy),railing(W-.01,10,W-.01,rB[1],yy));C.door={end:1,a:W/2-.6,b:W/2+.6}}
