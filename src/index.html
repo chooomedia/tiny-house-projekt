@@ -157,6 +157,10 @@ const applyPBR=(m,p,rx,ry)=>{m.map=p[0];m.roughnessMap=p[1];m.normalMap=p[2];if(
 const retiling=(p,rx,ry)=>p.map(t=>{const c=t.clone();c.repeat.set(rx,ry);c.needsUpdate=true;return c});
 let hdriRT=null;
 new RGBELoader().load(ASSETS+'hdri/autumn_forest_02_2k.hdr',t=>{hdriRT=pmrem.fromEquirectangular(t);t.dispose();scene.environment=hdriRT.texture},undefined,()=>{});
+// Repeat-Werte spiegeln die bisherigen prozeduralen Texturen (Annahme, per Screenshot nachjustiert)
+quiet(loadSet(ASSETS+'tex/clad/').then(p=>applyPBR(mat.clad,p,4,1)));
+quiet(loadSet(ASSETS+'tex/oak/').then(p=>{applyPBR(mat.floor,p,4,2);applyPBR(mat.floorX,retiling(p,.6,.6))}));
+quiet(loadSet(ASSETS+'tex/deck/').then(p=>applyPBR(mat.deck,p,3,3)));
 
 // Boden und Lichtung
 const ground=new THREE.Mesh(new THREE.CircleGeometry(420,72),new THREE.MeshStandardMaterial({map:tGround,roughness:1}));
