@@ -7,6 +7,7 @@ import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {$,P,state,M} from './state.js';
 import {scene,cubeCam,renderer} from './scene.js';
 import {mat} from './materials.js';
+import {metrics} from './metrics.js';
 
 // Haus: alle Masse in Metern, Koordinaten vor dem Zentrieren
 const W=M.W,L=M.L,BAY=L/4,F=.14;
@@ -157,8 +158,9 @@ export function build(){
  const bb=new THREE.Box3().setFromObject(house);
  const pers=mesh(new THREE.CapsuleGeometry(.22,1.36,4,10),mat.person);pers.position.set(L+1.6,.9,-.9);house.add(pers);
  buildDims(bb);
- const n=mods.length;$('mods').textContent=n+(n>1?' Module':' Modul');$('area').textContent=n*L*W+' m²';
- $('note').textContent=`Modul 7.00 × 3.00 × ${H.toFixed(2)} m`+info;
+ const mt=metrics(P,state);
+ $('mods').textContent=mt.mods+(mt.mods>1?' Module':' Modul');$('area').textContent=mt.area+' m²';
+ $('note').textContent=mt.module+info;
 }
 function buildDims(bb){
  dims.traverse(o=>o.geometry?.dispose());dims.clear();
