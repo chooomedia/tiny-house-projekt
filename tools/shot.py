@@ -44,6 +44,17 @@ READY_TIMEOUT_MS = 120000
 STRICT_DEFAULT = True
 LOOSE = {'n2': 0.0002, 'max': 8}
 
+# Flimmer-Gate (A16): pro Preset zwei Frames, der zweite nach FLICKER_DEG Grad
+# Orbit um das Kontroll-Ziel (window.__orbit in ui.js). Die Parallaxe erzeugt
+# zusammenhängende Kantenlinien; Flimmern (Z-Fighting, Schatten-/Bloom-
+# Instabilität) erzeugt isolierte Flecken. iso = Anteil der Pixel mit
+# Delta > 8 ohne weiteren Delta->8-Nachbarn in einer 5x5-Nachbarschaft.
+# Schwelle bewusst locker und FLICKER_STRICT erst auf True, bis die A16-
+# Fixes (Schritt 4/5) die Cluster beseitigt haben; dann hier nachziehen.
+FLICKER_DEG = 0.5
+FLICKER_ISO = 0.002
+FLICKER_STRICT = False
+
 # Diff und Diff-Bild im Chromium: createImageBitmap + OffscreenCanvas + getImageData
 DIFF_JS = """
 async ([a, b]) => {
@@ -61,11 +72,14 @@ async ([a, b]) => {
   const dA = cA.getContext('2d').getImageData(0, 0, A.width, A.height).data;
   const dB = cB.getContext('2d').getImageData(0, 0, B.width, B.height).data;
   const total = dA.length / 4;
+  const W = A.width, H = A.height;
+  const dArr = new Float32Array(total);
   let max = 0, sum = 0, n0 = 0, n2 = 0, n8 = 0;
-  const out = new ImageData(A.width, A.height);
+  const out = new ImageData(W, H);
   for (let i = 0, p = 0; i < dA.length; i += 4, p++) {
     const d = Math.max(Math.abs(dA[i] - dB[i]), Math.abs(dA[i + 1] - dB[i + 1]),
                        Math.abs(dA[i + 2] - dB[i + 2]));
+    dArr[p] = d;
     if (d > max) max = d;
     sum += d;
     if (d > 0) n0++;
@@ -77,6 +91,24 @@ async ([a, b]) => {
     else if (d > 0) { out.data[i + 1] = 255; }   // gelb: 0 < Delta <= 2
     else { out.data[i] = out.data[i + 1] = 60; } // dunkelgrau: identisch
   }
+  // Flimmer-Heuristik: Delta->8-Pixel ohne weiteren Delta->8-Nachbarn in 5x5
+  // sind isolierte Flecken (Flimmer-Kandidat); Parallaxe gibt Linien.
+  const hot = new Uint8Array(total);
+  for (let p = 0; p < total; p++) if (dArr[p] > 8) hot[p] = 1;
+  let iso = 0;
+  for (let p = 0; p < total; p++) {
+    if (!hot[p]) continue;
+    const x = p % W, y = (p / W) | 0;
+    let neigh = 0;
+    for (let dy = -2; dy <= 2 && !neigh; dy++)
+      for (let dx = -2; dx <= 2; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        if (hot[ny * W + nx]) { neigh = 1; break; }
+      }
+    if (!neigh) iso++;
+  }
   const cD = new OffscreenCanvas(A.width, A.height);
   cD.getContext('2d').putImageData(out, 0, 0);
   const blob = await cD.convertToBlob({type: 'image/png'});
@@ -85,6 +117,7 @@ async ([a, b]) => {
   for (let i = 0; i < buf.length; i += 8192) s += String.fromCharCode.apply(null, buf.subarray(i, i + 8192));
   return {
     max, mean: sum / total, n0: n0 / total, n2: n2 / total, n8: n8 / total,
+    iso: iso / total,
     diff: 'data:image/png;base64,' + btoa(s),
   };
 }
@@ -95,8 +128,10 @@ def b64(path):
     return base64.b64encode(Path(path).read_bytes()).decode()
 
 
-async def render(browser, base, preset, tag=''):
-    """Ein Preset im Testmodus rendern; Fehler der Seite zurueckgeben."""
+async def render(browser, base, preset, tag='', flicker=True):
+    """Ein Preset im Testmodus rendern; Fehler der Seite zurueckgeben.
+    Mit flicker=True entsteht zusaetzlich der Orbit-Frame (Flimmer-Gate,
+    window.__orbit in ui.js) und renderer.info; tag markiert Nebelaeufe."""
     errs = []
     ctx = await browser.new_context(viewport=VIEWPORT, device_scale_factor=1,
                                     reduced_motion='no-preference')
@@ -109,8 +144,30 @@ async def render(browser, base, preset, tag=''):
     dt = time.time() - t0
     path = SHOTS / f'{preset}{tag}.png'
     await pg.screenshot(path=str(path))
+    info = await pg.evaluate('window.__info()')
+    orb = None
+    if flicker and not tag:
+        await pg.evaluate(f'window.__orbit({FLICKER_DEG})')
+        await pg.evaluate('window.__render()')
+        orb = SHOTS / f'{preset}.orb.png'
+        await pg.screenshot(path=str(orb))
     await ctx.close()
-    return path, errs, dt
+    return path, errs, dt, orb, info
+
+
+async def flicker_measure(browser, pa, orb, info, entry):
+    """Orbit-Frame gegen Hauptframe: Flimmer-Metriken + renderer.info ins
+    Report-JSON. iso <= FLICKER_ISO besteht; ab FLICKER_STRICT entscheidet
+    das mit (bis die A16-Fixes die Cluster beseitigt haben)."""
+    fd = await diff_pair(browser, pa, orb)
+    entry['flicker'] = {k: fd[k] for k in ('max', 'mean', 'n0', 'n2', 'n8', 'iso')}
+    entry['info'] = info
+    ok = fd['iso'] <= FLICKER_ISO
+    entry['flickerPass'] = ok
+    print(f"  flicker iso={fd['iso']:.6f} n8={fd['n8']:.6f} max={fd['max']} | "
+          f"calls={info['calls']} tris={info['triangles']} "
+          f"tex={info['textures']} geo={info['geometries']}")
+    return ok
 
 
 async def diff_pair(browser, pa, pb):
@@ -172,12 +229,18 @@ async def main():
         fail = False
         strict = a.strict or STRICT_DEFAULT
         for preset in PRESETS:
-            pa, errs, dt = await render(browser, a.base_url, preset)
+            pa, errs, dt, orb, info = await render(browser, a.base_url, preset,
+                                                   flicker=not a.self_check)
             entry = {'preset': preset, 'seconds': round(dt, 1), 'errors': errs[:10]}
             if errs:
                 fail = True
+            if orb is not None:
+                fok = await flicker_measure(browser, pa, orb, info, entry)
+                if FLICKER_STRICT and not fok:
+                    fail = True
             if a.self_check:
-                pb, errs2, _ = await render(browser, a.base_url, preset, '.b')
+                pb, errs2, _, _, _ = await render(browser, a.base_url, preset, '.b',
+                                                  flicker=False)
                 entry['errors'] += errs2[:10]
                 entry['floor'] = await diff_pair(browser, pa, pb)
                 fail = fail or bool(errs2)
