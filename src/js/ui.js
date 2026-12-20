@@ -43,7 +43,10 @@ function applyLight(){
  const moon=new THREE.Vector3().setFromSphericalCoords(1,THREE.MathUtils.degToRad(50),THREE.MathUtils.degToRad(250));
  sun.setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-el),THREE.MathUtils.degToRad(az));
  for(const s of[sky,envSky]){const u=s.material.uniforms;u.turbidity.value=n?10:e?8:4;u.rayleigh.value=n?.6:e?2.6:1.2;u.mieCoefficient.value=n?.002:e?.008:.004;u.mieDirectionalG.value=.85;u.sunPosition.value.copy(sun)}
- env.rt?.dispose();env.rt=(hdri.rt||hdriEve.rt)?null:pmrem.fromScene(envScene);
+ // PMREM-Fallback (ohne HDRI, z.B. claude.ai-Vorschau): die envSky-Box liegt
+ // bei halber Kante 1000, die Default-far 100 von fromScene schneide sie weg
+ // - darum near/far 1/2000 übergeben (A16, Plan Schritt 4).
+ env.rt?.dispose();env.rt=(hdri.rt||hdriEve.rt)?null:pmrem.fromScene(envScene,0,1,2000);
  const base=hdri.rt||env.rt,eve=hdriEve.rt||base;
  scene.environment=((e||n)?eve:base).texture;
  scene.environmentIntensity=n?.15:e?.35:1;
@@ -54,6 +57,9 @@ function applyLight(){
  lamps.list.forEach(l=>l.intensity=n?60:e?45:0);mat.panel.emissiveIntensity=n?3.5:e?2.5:0;
  mat.led.emissiveIntensity=n?4:e?2:0;leds.list.forEach(o=>o.visible=e||n);if(e||n)ensureComposer();
  applyGlass();updateRefl();
+ // Schatten erst NACH der Spiegelkamera neu berechnen (A16): updateRefl
+ // blendet das Haus aus und würde die Schattenkarte sonst ohne Haus füllen.
+ renderer.shadowMap.needsUpdate=true;
 }
 
 

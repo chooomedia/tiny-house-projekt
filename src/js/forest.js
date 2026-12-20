@@ -22,7 +22,19 @@ clearing.rotation.x=-Math.PI/2;clearing.position.y=.02;clearing.receiveShadow=tr
  const bush=new THREE.IcosahedronGeometry(.8,1).scale(1,.6,1).translate(0,.35,0);
  const leaf=new THREE.MeshStandardMaterial({roughness:.95,side:THREE.DoubleSide});
  const bark=new THREE.MeshStandardMaterial({color:0x3b2c22,roughness:1});
- const plant=(n,geoms,rMin,rMax,k0,k1,hsl)=>{const ms=geoms.map(([g,m])=>new THREE.InstancedMesh(g,m,n));for(let i=0;i<n;i++){const a=R()*Math.PI*2,r=rMin+R()**.8*(rMax-rMin),k=k0+R()*(k1-k0);p.set(Math.cos(a)*r,0,Math.sin(a)*r);s.set(k,k*(.9+R()*.3),k);q.setFromAxisAngle(up,R()*6.28);m4.compose(p,q,s);ms.forEach(m=>m.setMatrixAt(i,m4));col.setHSL(hsl[0]+R()*hsl[1],hsl[2],hsl[3]+R()*hsl[4]);ms[0].setColorAt(i,col)}ms.forEach(m=>{m.castShadow=m.receiveShadow=true;scene.add(m)})};
+ // A16: nur nahe Instanzen (r < NEAR_R) werfen Schatten. Ferne werfen auf
+ // der Lichtung keinen sichtbaren Schatten, kosteten aber bei jedem
+ // Schatten-Update die gesamte Instance-Zeichnung (die Bounding-Sphere eines
+ // InstancedMesh spannt alle Instanzen, darum frustet keins einzeln raus).
+ // Nah und fern sind getrennte Meshes: die ferne Gruppe hat castShadow=false
+ // und wird in der Schattenkarte gar nicht erst gerendert.
+ const NEAR_R=30;
+ const plant=(n,geoms,rMin,rMax,k0,k1,hsl)=>{
+  const mk=sh=>geoms.map(([g,m])=>{const im=new THREE.InstancedMesh(g,m,n);im.castShadow=sh;im.receiveShadow=true;scene.add(im);return im});
+  const near=mk(true),far=mk(false);
+  let iN=0,iF=0;
+  for(let i=0;i<n;i++){const a=R()*Math.PI*2,r=rMin+R()**.8*(rMax-rMin),k=k0+R()*(k1-k0);p.set(Math.cos(a)*r,0,Math.sin(a)*r);s.set(k,k*(.9+R()*.3),k);q.setFromAxisAngle(up,R()*6.28);m4.compose(p,q,s);col.setHSL(hsl[0]+R()*hsl[1],hsl[2],hsl[3]+R()*hsl[4]);if(r<NEAR_R){near.forEach(m=>m.setMatrixAt(iN,m4));near[0].setColorAt(iN,col);iN++}else{far.forEach(m=>m.setMatrixAt(iF,m4));far[0].setColorAt(iF,col);iF++}}
+  near.forEach(m=>{m.count=iN;m.instanceMatrix.needsUpdate=true});far.forEach(m=>{m.count=iF;m.instanceMatrix.needsUpdate=true})};
  plant(620,[[spruce,leaf],[trunkS,bark]],32,140,.8,1.5,[.3,.05,.38,.07,.06]);
  plant(120,[[crown,leaf],[trunkD,bark]],34,120,.8,1.3,[.22,.06,.38,.13,.07]);
  plant(260,[[bush,leaf]],26,50,.6,1.6,[.24,.06,.36,.1,.07]);

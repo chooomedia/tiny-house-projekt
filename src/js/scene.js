@@ -14,20 +14,33 @@ catch(e){$('lt').textContent='WebGL ist in diesem Browser nicht verfügbar.';thr
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+// Schatten nur bei Licht-/Geometriewechsel neu berechnen (A16): Die
+// DirectionalLight-Schatten haengen an Lichtposition und Geometrie, nicht an
+// der Kameraposition - ein Dauer-Update ist Verschwendung und Flacker-Quelle.
+// applyLight in ui.js setzt shadowMap.needsUpdate=true.
+renderer.shadowMap.autoUpdate=false;
 export {renderer};
 
 export const scene=new THREE.Scene();
-export const camera=new THREE.PerspectiveCamera(40,1,0.1,3000);
+// near 0.3 (minDistance der Kamera ist 3, nichts naeher), far 1000 reicht
+// fuer Boden (Radius 420) und Sky-Ecken (scale 900 -> 779 + Kameramarge).
+export const camera=new THREE.PerspectiveCamera(40,1,0.3,1000);
 export const labels=new CSS2DRenderer();labels.domElement.className='labels';document.body.appendChild(labels.domElement);
 export const controls=new OrbitControls(camera,renderer.domElement);
 Object.assign(controls,{enableDamping:true,dampingFactor:.07,minDistance:3,maxDistance:170,maxPolarAngle:Math.PI*.495,autoRotateSpeed:.6});
 
 // Licht und Himmel
 export const sunL=new THREE.DirectionalLight(0xffffff,3);sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);
-Object.assign(sunL.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:220});
+// Schattenkamera eng um das Haus (A16): ±30 statt ±36. Das Haus mit
+// Schattenwurf braucht etwa ±14; der Rest deckt den nächsten Busch-Ring
+// (ab 26 m) bis zum Lichtungsrand (36 m) ab. Texelmass: 2048/60 ≈ 34 px/m.
+Object.assign(sunL.shadow.camera,{left:-30,right:30,top:30,bottom:-30,near:1,far:220});
 sunL.shadow.bias=-.0004;sunL.shadow.normalBias=.03;scene.add(sunL);
 export const hemi=new THREE.HemisphereLight(0xcfe3ff,0x3a3020,.6);scene.add(hemi);
-export const sky=new Sky();sky.scale.setScalar(2000);scene.add(sky);
+// Sky-Box knapp halten (A16): halbe Kante 450 > Bodenradius 420, Ecken bei
+// 779 plus Kameramarge 170 bleiben unter far 1000. Der Sky-Shader färbt
+// richtungsbasiert, die Skala ist darum optisch neutral.
+export const sky=new Sky();sky.scale.setScalar(900);scene.add(sky);
 export const envScene=new THREE.Scene(),envSky=new Sky();envSky.scale.setScalar(2000);envScene.add(envSky);
 export const pmrem=new THREE.PMREMGenerator(renderer);
 export const env={rt:null};
