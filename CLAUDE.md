@@ -43,8 +43,9 @@ sed 's#https://cdn.jsdelivr.net/npm/three@0.169.0/#/node_modules/three/#g' src/i
 ```
 
 ## 3D-Konfigurator: Architektur (src/js/, Shell src/index.html)
-- Modulgraph ohne Kreise: `state` ← `scene` ← `materials` ← `forest` ← `assets`, `house` ← `ui`; `index.html` importiert nur `ui` und `state` für die hot-Verdrahtung. Zurückgebundene RenderTargets laufen über Holder-Objekte (`env.rt`, `hdri.rt`, `lamps.list`), importierte `let` wären von aussen nicht ersetzbar. `applyLight()` liegt in `ui.js` - jeder andere Platz erzeugte einen Zyklus.
-- Three.js **0.169.0** per Importmap von jsDelivr (`three`, `three/addons/`). Addons: OrbitControls, Sky, CSS2DRenderer, CSS2DObject, BufferGeometryUtils, RGBELoader.
+- Modulgraph ohne Kreise: `state` ← `scene` ← `materials` ← `forest` ← `assets`, `house` ← `ui`; `index.html` importiert nur `ui` und `state` für die hot-Verdrahtung. Zurückgebundene RenderTargets laufen über Holder-Objekte (`env.rt`, `hdri.rt`, `hdriEve.rt`, `lamps.list`, `leds.list`), importierte `let` wären von aussen nicht ersetzbar. `applyLight()` liegt in `ui.js` - jeder andere Platz erzeugte einen Zyklus.
+- Three.js **0.169.0** per Importmap von jsDelivr (`three`, `three/addons/`). Addons: OrbitControls, Sky, CSS2DRenderer, CSS2DObject, BufferGeometryUtils, RGBELoader; zusätzlich `postprocessing` (6.39.6, Peer-Range zu three 0.169 belegt) für Bloom.
+- Lichtzustände Tag/Abend/Nacht in `applyLight()`: Nacht ohne HDRI-Wechsel - Abend-HDRI (`hdriEve`) stark gedimmt nur als Reflexions-Environment, dunkler Himmel (Sky-Sonnenstand unter Horizon), kühles Mondlicht als DirectionalLight, dichter Fog, Innenlicht als Hauptlicht (Werte als Annahmen kommentiert). LED-Kanten (`mat.led`, `leds.list`) und Bloom (EffectComposer + UnrealBloomPass, lazy gebaut) wirken nur bei Abend/Nacht; Tag rendert direkt ohne Composer, ein Import-Fehlschlag fällt auf direktes Rendern zurück.
 - 1 Einheit = 1 Meter. Renderer: ACES-Tonemapping, PCFSoft-Schatten, Sky-Shader + PMREM als Umgebungslicht.
 - Spiegelglas: `CubeCamera` (512) rendert die Szene ohne Haus, `mat.glass.envMap` nutzt das Ergebnis. Neu rendern über `updateRefl()` nach jedem Umbau/Lichtwechsel.
 - Texturen prozedural per Canvas (`tex`, `boards`, `speckle`), weil die claude.ai-Vorschau keine externen Bilder laden darf. Lokal/selbst gehostet können PBR-Texturen und HDRI genutzt werden.
@@ -57,7 +58,8 @@ sed 's#https://cdn.jsdelivr.net/npm/three@0.169.0/#/node_modules/three/#g' src/i
 - Modul B (EG): rotiert (`r:1`), x 0..3, z 3..10. Offenes Ende zu A (`open:[0]`), A ohne Glas auf x 0..3 der Seite z=3 (`cut`).
 - Modul C (OG, `lv:1`): rotiert, x 0..3, `z0 = 3 - BAY*P.kr`. `kr` nur 2 oder 3, damit Glaslinien von B und C fluchten (Auskragung 0.50 m oder 2.25 m).
 - Sanitär: Ecke von A (x 0.14..2.86, z 0.14..1.30), davor Milchglas (`frost`).
-- Spindeltreppe: Zentrum `sx=.2+R`, `sz=1.35+R`, Öffnung in A-Dach (`holeR`) und C-Boden (`holeF`), Umrechnung mit `toLocal()`.
+- Spindeltreppe: Zentrum `sx=.2+R`, `sz=1.35+R`, Öffnung in A-Dach (`holeR`), C-Boden (`holeF`) und C-Dach (`holeR`), Umrechnung mit `toLocal()`; läuft bis ans OG-Dach (2H).
+- Aufbau auf dem C-Dach: Glassylinder um den Spindeldurchbruch (r = Treppen-R + 0.07 Wandaufbau, Annahme), lichte Höhe `P.auf` (ANNAHME), Glas im Façaden-Modus, gebogene Schiebetür, flacher Deckel mit Ablauf.
 - Terrasse: x 3..7, z 3..10, bündig mit Modulkanten.
 - Balkon: grössere freie Dachfläche (A-Rest x 3..7/z 0..3 oder B-Rest), Glasgeländer `P.rail`, Schiebetür in C (`door`) automatisch zur Balkonseite.
 - Sonnensegel: Ecke C-Dach (x=3, y=2H, z=z0+7) und zwei schräge Masten an Terrassen-Aussenkante x=7.3 (z 3.3 / 10.3). Konkave Kanten + Durchhang `P.sag`.
@@ -71,7 +73,7 @@ sed 's#https://cdn.jsdelivr.net/npm/three@0.169.0/#/node_modules/three/#g' src/i
 | `railing()` | Glasgeländer mit Handlauf |
 | `sailMesh(p1,p2,p3)` | Segel als Dreiecksnetz (N=30) + Randseil + Spannseile |
 | `build()` | baut Layout neu, zentriert, Masslinien, Chip-Texte |
-| `applyLight()` | Tag/Abend, Himmel, Nebel, Innenlicht, Glasmodus, Reflexion |
+| `applyLight()` | Tag/Abend/Nacht, Himmel, Nebel, Innenlicht, LED, Glasmodus, Reflexion, Bloom-Composer |
 
 ### Parameter (`DEF` / `P`, Regler im Panel "Parameter")
 | Key | Default | Bereich | Hinweis |
@@ -79,6 +81,8 @@ sed 's#https://cdn.jsdelivr.net/npm/three@0.169.0/#/node_modules/three/#g' src/i
 | `h` | 2.90 | 2.60-3.20 | Modulhöhe ist ANNAHME, im Plan nicht angegeben |
 | `kr` | 2 | 2/3 | Auskragung OG 0.50 / 2.25 m |
 | `stair` | 1.80 | 1.40-2.00 | < 1.80 wird orange markiert |
+| `auf` | 2.00 | 1.80-2.40 | Aufbauhöhe über dem OG-Dach (lichte Durchgangshöhe, ANNAHME) |
+| `kel` | 2.60 | - | Keller-Ø Technikkeller (aus dem Inhalt abgeleitet, ANNAHME; Schacht unter Grund, kein Regler) |
 | `rail` | 1.00 | 0.90-1.10 | SIA 358: mind. 1.00 m ab 1 m Absturzhöhe |
 | `sail` | true | | Sonnensegel an/aus |
 | `sag` | 0.25 | 0-0.5 | Durchhang Segelmitte |
@@ -93,7 +97,7 @@ State + Parameter werden über `window.claude.hot.snapshot` gesichert (nur in cl
 
 ## Backlog (Vorschlag, priorisiert)
 1. Fotorealismus lokal: HDRI + PBR-Texturen erledigt (Poly Haven, CC0, `src/assets/`, Fallback prozedural). Offen: glTF-Bäume statt Primitive - dafür braucht es eine geprüfte CC0-.glb-Quelle oder Blender für den Export.
-2. Treppenauge-Geländer im OG, Antritts-/Austrittsdetails.
+2. Treppenauge-Geländer im OG (Bodenöffnung der Spindeltreppe): der Dachaufbau mit Glas und Schiebetür ist in Phase 2 erledigt, die Geländerung der Bodenöffnung bleibt offen.
 3. Innenausbau (Küche, Bett, Sanitär-Objekte) als eigene Gruppe, ein-/ausblendbar.
 4. Erledigt (Phase 0): Code liegt in `src/js/{state,scene,materials,forest,assets,house,ui}.js`, Pixel-Diff je Extraktion gruen; danach optional Vite oder SvelteKit.
 5. Parameter mit Kostenrechner koppeln (Flächen, Geländerlänge, Segel, Terrasse → Kostenposten).

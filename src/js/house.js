@@ -142,7 +142,7 @@ export function build(){
  // Belagshöhe (Drainfix-Prinzip); Balkonabläufe flush (siehe Balcony-Branches).
  const drainAt=(x,y,z)=>{house.add(box(.3,.012,.3,mat.steel,x,y-.006,z,false));const r=mesh(new THREE.CylinderGeometry(.0945,.0945,.035,20),mat.steel);r.position.set(x+.42,y+.0175,z);house.add(r)};
  drainAt(6.3,H,2.6);
- if(lay!=='one'){drainAt(.5,H,9.5);house.add(box(3.9,.02,.05,mat.frame,5,.24,9.96,false))}
+ if(lay!=='one'){drainAt(.5,H,9.5);house.add(box(3.9,.02,.04,mat.frame,5,.24,9.96,false))}
  if(top)drainAt(2.3,2*H,3-BAY*P.kr+6.5);
  // Technikkeller (docs/research/keller.md): der Schacht unter dem Hauskern (Ø P.kel,
  // aus dem Inhalt abgeleitet, Annahme) bleibt unter Grund und wird nicht gerendert;

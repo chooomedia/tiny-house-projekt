@@ -31,6 +31,14 @@ großflächiges Glasfeld bis 1500×2500 mm. Die vorhandene `mat.glass`-Logik (Sp
 `applyGlass()` in `src/js/materials.js`) bleibt; nur Profil und Flügelteilung kommen als
 neue Geometrie dazu.
 
+## Umsetzung (2026-12-20, Phase 2)
+
+In `src/js/house.js` (`moduleMesh`, Option `door`): Randprofil mit Bautiefe 65 mm nach
+WICSLIDE-zweibahnig, Glasfüllung 25 mm (innerhalb der referenzierten 24-32 mm),
+Mittelsteg als Flügelteilung, Handle in Edelstahl. Abweichung: Die Flügelbreite folgt
+dem Glasfeldraster `BAY=1.75` (bei `kr=2`) und liegt damit über der referenzierten
+Maximalbreite 1500 mm - Modellmaß aus dem Layout, die Systemmaße bleiben Referenz.
+
 ## Offen
 
 - Sichtkanten-Breiten (mm) aller Systeme: offen (hinter technischen Akkordeons/PDFs).
