@@ -14,10 +14,27 @@ function boards(g,w,h,c,n,vert){const bw=(vert?w:h)/n;for(let i=0;i<n;i++){const
 // Dielen in Längsrichtung der Fläche: auf der Fassade (Endfläche, u quer) horizontale
 // Bohlen, auf der Terrasse (oben, v entlang z) senkrechte Streifen im Texturrum.
 // Die Breite ergibt sich aus Repeat und Bohlenzahl je Tile (Annahme ~13-16 cm).
-const tClad=tex(512,512,(g,w,h)=>boards(g,w,h,[52,40,32],12,false),2,1.5);
+// Die Aussenhölzer (clad/deck) tragen die Bohlen über boardUV in der Geometrie:
+// Repeat bleibt 1, damit die Skalierung allein aus der Flächenmasse folgt.
+const tClad=tex(512,512,(g,w,h)=>boards(g,w,h,[52,40,32],12,false),1,1);
 const tOak=tex(512,512,(g,w,h)=>boards(g,w,h,[196,150,104],8,false),4,2);
 const tOakX=tOak.clone();tOakX.repeat.set(.6,.6);tOakX.needsUpdate=true;
-const tDeck=tex(512,512,(g,w,h)=>boards(g,w,h,[150,104,66],10,true),3,3);
+const tDeck=tex(512,512,(g,w,h)=>boards(g,w,h,[150,104,66],10,true),1,1);
+// Dielenbreite Lärche (A3). docs/research/laerche.md nennt keine Brettdimension,
+// darum Annahme 15 cm; alle Aussenhölzer teilen diese Breite.
+export const BOARD=.15;
+// Skaliert die UVs einer 1-Segment-BoxGeometry, damit die Bohlenbreite weltweit
+// BOARD bleibt, unabhängig von der Flächenmasse (A3). BoxGeometry-Face-Reihenfolge
+// px,nx,py,ny,pz,nz; je Face 4 Verts. widthAxis 'v': Bohlenbreite über Textur-v
+// (horizontale Bohlen, Fassade/Endfläche); 'u': über Textur-u (Deck von oben).
+export function boardUV(geo,w,h,d,widthAxis,n){
+ const uv=geo.attributes.uv;
+ // Weltmasse je Face entlang Textur-u und -v.
+ const su=[d,d,w,w,w,w],sv=[h,h,d,d,h,h];
+ for(let f=0;f<6;f++)for(let i=0;i<4;i++){const k=f*4+i;
+  uv.setXY(k,uv.getX(k)*su[f]/(BOARD*n),uv.getY(k)*sv[f]/(BOARD*n))}
+ uv.needsUpdate=true;return geo;
+}
 export const tGround=tex(512,512,(g,w,h)=>speckle(g,w,h,'#3a3925',['#4b4a2c','#5c4e33','#2c3820','#6e5c3c','#3f5229','#7a6a48'],9000,3),110);
 export const tGrass=tex(512,512,(g,w,h)=>speckle(g,w,h,'#4b6630',['#5d7a38','#3d5824','#6f8a45','#4a5f2c','#80984f'],9000,2.4),24);
 export const tFade=tex(256,256,(g,w,h)=>{const r=g.createRadialGradient(w/2,h/2,w*.28,w/2,h/2,w/2);r.addColorStop(0,'#fff');r.addColorStop(1,'#000');g.fillStyle=r;g.fillRect(0,0,w,h)},1,1,false);

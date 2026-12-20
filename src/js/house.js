@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {$,P,state,M} from './state.js';
 import {scene,cubeCam,renderer,MOB} from './scene.js';
-import {mat} from './materials.js';
+import {mat,boardUV} from './materials.js';
 import {metrics} from './metrics.js';
 
 // Haus: alle Masse in Metern, Koordinaten vor dem Zentrieren
@@ -19,6 +19,9 @@ export const leds={list:[]};
 const V2=(x,y)=>new THREE.Vector2(x,y),V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 function mesh(g,m,cast=true){const o=new THREE.Mesh(g,m);o.castShadow=cast;o.receiveShadow=true;return o}
 function box(w,h,d,m,x,y,z,cast=true){const o=mesh(new THREE.BoxGeometry(w,h,d),m,cast);o.position.set(x,y,z);return o}
+// Wie box(), aber mit boardUV: die Bohlenbreite bleibt über alle Holzfächen
+// und -grössen hinweg gleich (A3). axis/u-scaling siehe materials.js.
+function boxB(w,h,d,m,x,y,z,axis,n,cast=true){const o=mesh(boardUV(new THREE.BoxGeometry(w,h,d),w,h,d,axis,n),m,cast);o.position.set(x,y,z);return o}
 function slab(l,w,t,y,m,hole){
  if(!hole)return box(l,t,w,m,l/2,y+t/2,w/2);
  const s=new THREE.Shape([V2(0,0),V2(l,0),V2(l,-w),V2(0,-w)]),h=new THREE.Path();h.absarc(hole.x,-hole.z,hole.r,0,Math.PI*2,true);s.holes.push(h);
@@ -43,7 +46,7 @@ function moduleMesh(m){
  }
  for(const end of[0,1]){if(m.open?.includes(end))continue;const x=end?L-.06:.06;
   if(m.glassEnds){g.add(box(.04,gh,W-2*F,mat.glass,end?L-.03:.03,gy,W/2,false),box(.08,gh,.06,mat.frame,end?L-.05:.05,gy,W/2))}
-  else g.add(box(.1,gh,W-2*F,mat.clad,x,gy,W/2))}
+  else g.add(boxB(.1,gh,W-2*F,mat.clad,x,gy,W/2,'v',12))}
  if(m.door){const d=m.door,dh=gh-.06,o=d.end?V3(L+.02,gy,(d.a+d.b)/2):V3((d.a+d.b)/2,gy,-.02),w=d.b-d.a;
   // Glas-Schiebesystem mit schmalen Profilen (Bautiefe 65 mm nach WICSLIDE-zweibahnig,
   // docs/research/schiebetuer.md): Glasfüllung 25 mm (innerhalb der referenzierten
@@ -104,7 +107,7 @@ export function build(){
   const A={x:0,z:0,lv:0,r:0,cut:{1:[[0,W]]},frost:[F,W-F]},B={x:0,z:3,lv:0,r:1,open:[0]};
   mods.push(A,B);
   house.add(box(W-2*F,2.35,1.16,mat.wet,W/2,.25+1.175,F+.58));
-  house.add(box(4,.25,7,mat.deck,W+2,.125,3+3.5));
+  house.add(boxB(4,.25,7,mat.deck,W+2,.125,3+3.5,'u',10));
   // LED an den Aussenkanten der Terrasse (A11); mobil weggelassen (reduzierte Qualität).
   if(!MOB){const f1=box(.03,.015,7,mat.led,W+3.985,.2555,6.5,false),f2=box(4,.015,.03,mat.led,W+2,.2555,9.985,false);house.add(f1,f2);leds.list.push(f1,f2)}
   if(top){
@@ -131,8 +134,8 @@ export function build(){
    const rA=[W,0,L,W],rB=[0,Math.max(3,z0+L),W,10],onA=area(rA)>=area(rB),y=H;
    // Balkonablauf-Platte 3 mm über Belag (A16/Schritt 5), sonst Oberkante
    // koplanar zum Balkon-Deck (Z-Fight).
-   if(onA){house.add(box(4,.06,3,mat.deck,W+2,y+.03,1.5));house.add(box(.3,.012,.3,mat.steel,W+3.6,y+.057,.35,false));const yy=y+.06;house.add(railing(W,.01,L-.01,.01,yy),railing(L-.01,0,L-.01,W,yy),railing(L,W-.01,W,W-.01,yy));C.door={a:BAY*(P.kr-1),b:BAY*P.kr}}
-   else{const d=rB[3]-rB[1];house.add(box(W,.06,d,mat.deck,W/2,y+.03,rB[1]+d/2));house.add(box(.3,.012,.3,mat.steel,.4,y+.057,rB[3]-.35,false));const yy=y+.06;house.add(railing(.01,rB[1],.01,10,yy),railing(0,9.99,W,9.99,yy),railing(W-.01,10,W-.01,rB[1],yy));C.door={end:1,a:W/2-.6,b:W/2+.6}}
+   if(onA){house.add(boxB(4,.06,3,mat.deck,W+2,y+.03,1.5,'u',10));house.add(box(.3,.012,.3,mat.steel,W+3.6,y+.057,.35,false));const yy=y+.06;house.add(railing(W,.01,L-.01,.01,yy),railing(L-.01,0,L-.01,W,yy),railing(L,W-.01,W,W-.01,yy));C.door={a:BAY*(P.kr-1),b:BAY*P.kr}}
+   else{const d=rB[3]-rB[1];house.add(boxB(W,.06,d,mat.deck,W/2,y+.03,rB[1]+d/2,'u',10));house.add(box(.3,.012,.3,mat.steel,.4,y+.057,rB[3]-.35,false));const yy=y+.06;house.add(railing(.01,rB[1],.01,10,yy),railing(0,9.99,W,9.99,yy),railing(W-.01,10,W-.01,rB[1],yy));C.door={end:1,a:W/2-.6,b:W/2+.6}}
    if(P.sail){
     // Segel ohne Masten (A2): drei Anker an statisch angebundenen Bauteilen -
     // OG-Dachkante (p1, wie bisher), Deckanker in der fernen Terrassenecke
