@@ -14,7 +14,7 @@ Interaktiver 3D-Konfigurator für ein modulares Tiny House (3 Module à 7 × 3 m
 ```
 src/index.html     3D-Konfigurator (Three.js, Single File, keine Build-Pipeline)
 src/kosten.html    Kostenrechner, Standort-Check, Vorgangsmodell (Vanilla JS)
-src/assets/        CC0-Assets (HDRI, PBR-Texturen), Quellen und Lizenz in src/assets/LICENSES.md
+src/assets/        CC0-Assets (HDRI, PBR-Texturen); Lizenzmanifest assets.json, LICENSES.md daraus erzeugt
 docs/grundriss-plan.jpg   Originalplan Modul 7000 × 3000 mm (Ceiling Lighting Layout)
 docs/RECHERCHE.md  Recht, Kosten, Finanzierung, Datenquellen mit Links
 docs/START-PROMPT.md  Einstiegsprompt für die nächste Session

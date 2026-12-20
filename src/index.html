@@ -147,7 +147,8 @@ const mat={
  line:new THREE.LineBasicMaterial({color:0x2bd17e,depthTest:false,transparent:true})
 };
 
-// Fotorealismus: CC0-Assets asynchron nachladen (siehe assets/LICENSES.md).
+// Fotorealismus: CC0-Assets asynchron nachladen. Lizenzmanifest: src/assets/assets.json,
+// daraus erzeugt: src/assets/LICENSES.md (tools/licenses.mjs), Prüfung: tools/audit-assets.py.
 // Fehlt oder lädt ein Asset fehl, bleibt die prozedurale Textur stehen:
 // quiet() schluckt den Fehler, applyPBR wird dann nie aufgerufen.
 const ASSETS='assets/';
