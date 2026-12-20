@@ -161,6 +161,9 @@ new RGBELoader().load(ASSETS+'hdri/autumn_forest_02_2k.hdr',t=>{hdriRT=pmrem.fro
 quiet(loadSet(ASSETS+'tex/clad/').then(p=>applyPBR(mat.clad,p,4,1)));
 quiet(loadSet(ASSETS+'tex/oak/').then(p=>{applyPBR(mat.floor,p,4,2);applyPBR(mat.floorX,retiling(p,.6,.6))}));
 quiet(loadSet(ASSETS+'tex/deck/').then(p=>applyPBR(mat.deck,p,3,3)));
+quiet(loadSet(ASSETS+'tex/ground/').then(p=>applyPBR(ground.material,p,200)));
+// Stahl und Rahmen behalten ihre Farbe, bekommen nur Oberflächendetail
+quiet(Promise.all([loadTex(ASSETS+'tex/steel/roughness.jpg'),loadTex(ASSETS+'tex/steel/normal.jpg')]).then(([r,n])=>{r.repeat.set(3,3);n.repeat.set(3,3);for(const m of[mat.steel,mat.frame]){m.roughnessMap=r;m.normalMap=n;m.roughness=1;m.needsUpdate=true}}));
 
 // Boden und Lichtung
 const ground=new THREE.Mesh(new THREE.CircleGeometry(420,72),new THREE.MeshStandardMaterial({map:tGround,roughness:1}));
