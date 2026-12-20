@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import {$,QS,TEST,LAYOUTS,DEF,P,VIEWS,state,reduce} from './state.js';
 import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmrem,env,sun} from './scene.js';
 import {mat,applyGlass} from './materials.js';
-import {assetsSettled,hdri} from './assets.js';
+import {assetsSettled,hdri,hdriEve} from './assets.js';
 import {build,updateRefl,lamps,dims} from './house.js';
 
 // Kamera
@@ -18,14 +18,25 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);l
 addEventListener('resize',resize);
 
 function applyLight(){
- const e=state.eve,el=e?5:38,az=e?250:150;
+ // Drei Zustände: Tag, Abend, Nacht. Nacht folgt dem Lichtrezept aus
+ // docs/research/hdri.md: Abend-HDRI nur gedimmt als Reflexions-Environment,
+ // dunkler Himmel, kühles Mondlicht, dichter Fog, Innenlicht als Hauptlicht.
+ // Alle Nacht-Werte sind Annahmen und per Screenshot nachjustiert.
+ // Nacht: Sonnenstand für den Sky-Shader unter dem Horizon (dunkler Himmel),
+ // das Mondlicht als DirectionalLight kommt separat von oben (kühl, schwach).
+ const n=state.night,e=state.eve,el=n?-12:e?5:38,az=(e||n)?250:150;
+ const moon=new THREE.Vector3().setFromSphericalCoords(1,THREE.MathUtils.degToRad(50),THREE.MathUtils.degToRad(250));
  sun.setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-el),THREE.MathUtils.degToRad(az));
- for(const s of[sky,envSky]){const u=s.material.uniforms;u.turbidity.value=e?8:4;u.rayleigh.value=e?2.6:1.2;u.mieCoefficient.value=e?.008:.004;u.mieDirectionalG.value=.85;u.sunPosition.value.copy(sun)}
- env.rt?.dispose();env.rt=hdri.rt?null:pmrem.fromScene(envScene);scene.environment=(hdri.rt||env.rt).texture;
- sunL.position.copy(sun).multiplyScalar(80);sunL.color.set(e?0xffa060:0xfff2dd);sunL.intensity=e?1.7:3.2;
- hemi.intensity=e?.22:.6;renderer.toneMappingExposure=e?.8:.62;
- scene.fog=new THREE.FogExp2(e?0xb98a6c:0xb5c3c6,e?.011:.009);
- lamps.list.forEach(l=>l.intensity=e?45:0);mat.panel.emissiveIntensity=e?2.5:0;
+ for(const s of[sky,envSky]){const u=s.material.uniforms;u.turbidity.value=n?10:e?8:4;u.rayleigh.value=n?.6:e?2.6:1.2;u.mieCoefficient.value=n?.002:e?.008:.004;u.mieDirectionalG.value=.85;u.sunPosition.value.copy(sun)}
+ env.rt?.dispose();env.rt=(hdri.rt||hdriEve.rt)?null:pmrem.fromScene(envScene);
+ const base=hdri.rt||env.rt,eve=hdriEve.rt||base;
+ scene.environment=((e||n)?eve:base).texture;
+ scene.environmentIntensity=n?.15:e?.35:1;
+ sunL.position.copy(n?moon:sun).multiplyScalar(80);
+ if(n){sunL.color.set(0x9fb8d8);sunL.intensity=.9}else{sunL.color.set(e?0xffa060:0xfff2dd);sunL.intensity=e?1.7:3.2}
+ hemi.intensity=n?.12:e?.22:.6;renderer.toneMappingExposure=n?.9:e?.8:.62;
+ scene.fog=new THREE.FogExp2(n?0x0a0f14:e?0xb98a6c:0xb5c3c6,n?.02:e?.011:.009);
+ lamps.list.forEach(l=>l.intensity=n?60:e?45:0);mat.panel.emissiveIntensity=n?3.5:e?2.5:0;
  applyGlass();updateRefl();
 }
 
@@ -33,12 +44,13 @@ function applyLight(){
 // UI
 function sync(){
  $('lay').querySelectorAll('button').forEach(b=>{const on=b.dataset.l===state.layout;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
- for(const [id,k] of[['bEve','eve'],['bMir','mirror'],['bDim','dims'],['bAuto','auto']]){$(id).classList.toggle('on',state[k]);$(id).setAttribute('aria-pressed',state[k])}
+ for(const [id,k] of[['bEve','eve'],['bNight','night'],['bMir','mirror'],['bDim','dims'],['bAuto','auto']]){$(id).classList.toggle('on',state[k]);$(id).setAttribute('aria-pressed',state[k])}
  controls.autoRotate=state.auto;dims.visible=state.dims;
 }
 $('lay').addEventListener('click',e=>{const l=e.target.closest('button')?.dataset.l;if(!l||l===state.layout)return;state.layout=l;build();applyLight();sync();syncPar()});
 $('views').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v)go(v)});
-$('bEve').onclick=()=>{state.eve=!state.eve;applyLight();sync()};
+$('bEve').onclick=()=>{state.eve=!state.eve;if(state.eve)state.night=false;applyLight();sync()};
+$('bNight').onclick=()=>{state.night=!state.night;if(state.night)state.eve=false;applyLight();sync()};
 $('bMir').onclick=()=>{state.mirror=!state.mirror;applyGlass();sync()};
 $('bDim').onclick=()=>{state.dims=!state.dims;sync()};
 $('bAuto').onclick=()=>{state.auto=!state.auto;sync()};
@@ -57,7 +69,7 @@ function start(d){
  if(d&&typeof d==='object'){const{p,...r}=d;Object.assign(state,r);if(p)Object.assign(P,p)}
  state.p=P;
  if(!LAYOUTS[state.layout])state.layout='bridge';
- if(TEST)Object.assign(state,{layout:'bridge',eve:false,mirror:true,dims:true,auto:false}),Object.assign(P,DEF);
+ if(TEST)Object.assign(state,{layout:'bridge',eve:false,night:false,mirror:true,dims:true,auto:false}),Object.assign(P,DEF);
  syncPar();
  resize();build();applyLight();sync();
  if(TEST){
