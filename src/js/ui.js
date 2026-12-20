@@ -6,7 +6,7 @@ import {$,QS,TEST,LAYOUTS,DEF,P,VIEWS,state,reduce} from './state.js';
 import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmrem,env,sun} from './scene.js';
 import {mat,applyGlass} from './materials.js';
 import {assetsSettled,hdri,hdriEve} from './assets.js';
-import {build,updateRefl,lamps,dims} from './house.js';
+import {build,updateRefl,lamps,leds,dims} from './house.js';
 
 // Kamera
 let tw=null;
@@ -14,7 +14,22 @@ function go(k,instant){const v=VIEWS[k],p1=new THREE.Vector3(...v),t1=new THREE.
 function zoom(f){camera.position.sub(controls.target).multiplyScalar(f).add(controls.target)}
 let lastS='';
 function scaleTxt(){const d=camera.position.distanceTo(controls.target),px=renderer.domElement.clientHeight/(2*d*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))),x=3779.53/px,e=10**Math.floor(Math.log10(x)-1),t='1:'+(Math.round(x/e)*e).toLocaleString('de-CH');if(t!==lastS){$('scale').textContent=t;lastS=t}}
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);labels.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);labels.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();comp&&comp.setSize(w,h)}
+// Bloom ueber postprocessing (pmndrs): Peer-Range zu three 0.169 belegt,
+// docs/research/led.md. Der Composer wird lazy beim ersten Abend/Nacht gebaut,
+// Tag rendert direkt; ein Import-Fehlschlag faellt auf direktes Rendern zurueck.
+let comp=null,compP=null;
+function ensureComposer(){
+ if(comp||compP)return compP;
+ compP=import('postprocessing').then(m=>{
+  comp=new m.EffectComposer(renderer);
+  comp.addPass(new m.RenderPass(scene,camera));
+  comp.addPass(new m.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.4,1));
+  return comp}).catch(()=>{comp=null;compP=null;return null});
+ return compP;
+}
+const useComp=()=>(state.eve||state.night)&&comp;
+function renderNow(){useComp()?comp.render():renderer.render(scene,camera)}
 addEventListener('resize',resize);
 
 function applyLight(){
@@ -37,6 +52,7 @@ function applyLight(){
  hemi.intensity=n?.12:e?.22:.6;renderer.toneMappingExposure=n?.9:e?.8:.62;
  scene.fog=new THREE.FogExp2(n?0x0a0f14:e?0xb98a6c:0xb5c3c6,n?.02:e?.011:.009);
  lamps.list.forEach(l=>l.intensity=n?60:e?45:0);mat.panel.emissiveIntensity=n?3.5:e?2.5:0;
+ mat.led.emissiveIntensity=n?4:e?2:0;leds.list.forEach(o=>o.visible=e||n);if(e||n)ensureComposer();
  applyGlass();updateRefl();
 }
 
@@ -77,7 +93,7 @@ function start(d){
   const k=VIEWS[QS.get('view')]?QS.get('view'):'ecke';
   go(k,true);$('load').remove();
   (async()=>{await assetsSettled;await document.fonts.ready;
-   controls.update();renderer.render(scene,camera);labels.render(scene,camera);scaleTxt();
+   controls.update();renderNow();labels.render(scene,camera);scaleTxt();
    window.__ok=1;window.__ready=true})();
   return;
  }
@@ -85,7 +101,7 @@ function start(d){
  let first=true;
  renderer.setAnimationLoop(now=>{
   if(tw){let t=Math.min(1,(now-tw.s)/900);t=t<.5?2*t*t:1-((-2*t+2)**2)/2;camera.position.lerpVectors(tw.p0,tw.p1,t);controls.target.lerpVectors(tw.t0,tw.t1,t);if(t>=1)tw=null}
-  controls.update();renderer.render(scene,camera);labels.render(scene,camera);scaleTxt();
+  controls.update();renderNow();labels.render(scene,camera);scaleTxt();
   if(first){first=false;window.__ok=1;const l=$('load');l.style.opacity=0;setTimeout(()=>l.remove(),500)}
  });
 }

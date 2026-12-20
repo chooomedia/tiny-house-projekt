@@ -12,6 +12,9 @@ import {mat} from './materials.js';
 const W=M.W,L=M.L,BAY=L/4,F=.14;
 const house=new THREE.Group();export const dims=new THREE.Group();scene.add(house,dims);
 export const lamps={list:[]};
+// LED-Kanten-Leisten: Sichtbarkeit schaltet applyLight in ui.js (bei Tag aus,
+// damit der Tag-Strahl keine dunklen Boxen an der Fassade zeigt).
+export const leds={list:[]};
 const V2=(x,y)=>new THREE.Vector2(x,y),V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 function mesh(g,m,cast=true){const o=new THREE.Mesh(g,m);o.castShadow=cast;o.receiveShadow=true;return o}
 function box(w,h,d,m,x,y,z,cast=true){const o=mesh(new THREE.BoxGeometry(w,h,d),m,cast);o.position.set(x,y,z);return o}
@@ -46,6 +49,11 @@ function moduleMesh(m){
   g.add(p)}
  if(m.wet)g.add(box(1.5,2.3,W-.4,mat.wet,L-.95,.25+1.15,W/2));
  if(m.frost)g.add(box(m.frost[1]-m.frost[0],gh,.02,mat.frost,(m.frost[0]+m.frost[1])/2,gy,.1,false));
+ // LED-Kante am Dachfries: schmale emittierende Leiste entlang aller vier Kanten
+ const strips=[];
+ for(const z of[.02,W-.02])strips.push(box(L,.06,.04,mat.led,L/2,H-.06,z,false));
+ for(const x of[.02,L-.02])strips.push(box(.04,.06,W,mat.led,x,H-.06,W/2,false));
+ strips.forEach(o=>g.add(o));leds.list.push(...strips);
  g.add(box(L*.55,.03,.5,mat.panel,L*.4,H-.32,W/2,false));
  const lamp=new THREE.PointLight(0xffb978,0,11,2);lamp.position.set(L*.4,H-.7,W/2);g.add(lamp);lamps.list.push(lamp);
  g.position.set(m.r?m.x+W:m.x,m.lv*H,m.z);g.rotation.y=m.r?-Math.PI/2:0;return g;
@@ -78,7 +86,7 @@ function sailMesh(p1,p2,p3){
 }
 const area=r=>(r[2]-r[0])*(r[3]-r[1]);
 export function build(){
- house.traverse(o=>o.geometry?.dispose());house.clear();house.position.set(0,0,0);lamps.list=[];
+ house.traverse(o=>o.geometry?.dispose());house.clear();house.position.set(0,0,0);lamps.list=[];leds.list=[];
  const H=P.h,lay=state.layout,mods=[],R=P.stair/2,top=lay==='bridge';
  const sx=.2+R,sz=1.35+R,hole={r:R+.06};
  let info='';

@@ -35,6 +35,9 @@ export const mat={
  tread:new THREE.MeshStandardMaterial({color:0xb98a5a,roughness:.6}),
  floorX:new THREE.MeshStandardMaterial({map:tOakX,roughness:.55}),
  sail:new THREE.MeshStandardMaterial({color:0xece6da,roughness:.95,side:THREE.DoubleSide}),
+ // LED-Kanten: emissive, erst Abend/Nacht aktiv (applyLight in ui.js); der Bloom
+ // (postprocessing) blüht nur über dem Schwellwert, docs/research/led.md.
+ led:new THREE.MeshStandardMaterial({color:0x14161a,emissive:0xffd9a0,emissiveIntensity:0,roughness:.4}),
  line:new THREE.LineBasicMaterial({color:0x2bd17e,depthTest:false,transparent:true})
 };
 mat.glass.envMap=cubeRT.texture;
