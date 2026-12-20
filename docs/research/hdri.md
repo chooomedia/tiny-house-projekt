@@ -4,10 +4,13 @@ Stand: 2026-12-20. Reine Recherche, keine Umsetzung.
 
 ## Entscheidung
 
-**Externes Asset (Kandidaten).** Das vorhandene `hdri/autumn_forest_02_2k.hdr` bleibt die
-Tages-Umgebung. Für Abend und Nacht werden CC0-Kandidaten von Poly Haven vorgemerkt.
-Eine Nacht-Wald-Kombination existiert bei Poly Haven und ambientCG nicht; Nacht bleibt
-daher eine explicit gekennzeichnete Annäherung (Baum-Silhouetten statt geschlossenem Wald).
+**Externes Asset (Abend) plus Licht-Recipe für Nacht.** Das vorhandene
+`hdri/autumn_forest_02_2k.hdr` bleibt die Tages-Umgebung. Für Abend werden CC0-Kandidaten
+von Poly Haven vorgemerkt. Nacht entsteht nicht über ein HDRI (moonlit_golf verworfen:
+zeigt Golfplatz, passt nicht zum Wald), sondern über Licht: Abend-HDRI stark gedimmt nur
+als environment für Reflexionen, Hintergrund dunkler Himmel (Sky-Shader oder
+Farbverlauf), schwaches kühles Mondlicht als DirectionalLight, dichterer Fog,
+Innenlicht + LED-Kanten als Hauptlicht.
 
 ## Masse und Kennwerte
 
@@ -20,7 +23,6 @@ Größen sind exakte Bytes der HDR-Datei aus der offiziellen Datei-API
 | Dark Autumn Forest | Sunset ("low sunrise/sunset light"), Clear, Medium contrast, Autumn, 12 EV | 1'899'638 B | 7'537'076 B | Dimitrios Savva (Foto), Greg Zaal (Processing) | https://polyhaven.com/a/dark_autumn_forest |
 | Autumn Forest 04 | Sunset, Clear, High contrast, Autumn, 27 EV | 1'959'488 B | 7'737'715 B | Alexander Scholten | https://polyhaven.com/a/autumn_forest_04 |
 | Narrow Moonlit Road | Night, Moon, Stars, Tree (Asphaltstraße, kein Wald), High contrast, 23 EV | 1'727'787 B | 6'957'881 B | Greg Zaal | https://polyhaven.com/a/narrow_moonlit_road |
-| Moonlit Golf | Night, Moon, faint Stars, "silhouetted trees", offenes Feld, High contrast, 21 EV | 1'725'527 B | 6'981'963 B | Greg Zaal | https://polyhaven.com/a/moonlit_golf |
 | Autumn Forest 02 (vorhanden) | Midday, Overcast, Low contrast, 12 EV | - | 7'595'326 B | Andreas Mischok | https://polyhaven.com/a/autumn_forest_02 |
 | Autumn Forest 01 / 03 | Afternoon, Overcast (kein Abend), 16K bzw. 20K | - | 7'562'813 B / 7'553'436 B | Andreas Mischok | https://polyhaven.com/a/autumn_forest_01, https://polyhaven.com/a/autumn_forest_03 |
 
@@ -36,7 +38,6 @@ https://docs.ambientcg.com/license/.
 | hdri/sunset_forest_2k | hdri/sunset_forest_2k.hdr | https://polyhaven.com/a/sunset_forest | CC0, https://polyhaven.com/license | 2k: 7'301'510 B | - (HDRI) |
 | hdri/dark_autumn_forest_2k | hdri/dark_autumn_forest_2k.hdr | https://polyhaven.com/a/dark_autumn_forest | CC0, https://polyhaven.com/license | 2k: 7'537'076 B | - |
 | hdri/autumn_forest_04_2k | hdri/autumn_forest_04_2k.hdr | https://polyhaven.com/a/autumn_forest_04 | CC0, https://polyhaven.com/license | 2k: 7'737'715 B | - |
-| hdri/moonlit_golf_2k | hdri/moonlit_golf_2k.hdr | https://polyhaven.com/a/moonlit_golf | CC0, https://polyhaven.com/license | 2k: 6'981'963 B | - |
 
 Kandidaten bleiben vorerst außerhalb von `src/assets/assets.json`; ein späterer Download
 erfolgt als eigener Schritt mit Manifest-Eintrag (status "candidate") und Audit-Lauf.
@@ -45,9 +46,11 @@ erfolgt als eigener Schritt mit Manifest-Eintrag (status "candidate") und Audit-
 
 Der Loader in `src/js/assets.js` (`hdriP`, RGBELoader) lädt aktuell
 `hdri/autumn_forest_02_2k.hdr` als `scene.environment`; der Sky-Shader bleibt sichtbarer
-Hintergrund. Neue HDRIs folgen demselben Muster: Abend-Kandidaten ersetzen oder ergänzen
-die Tages-HDRI, Nacht (moonlit_golf) wird zusammen mit Fog- und Lichtanpassung über
-`applyLight()` in `src/js/ui.js` geschaltet und im Beleg als Annahme gekennzeichnet.
+Hintergrund. Neue Abend-HDRIs folgen demselben Muster und ersetzen oder ergänzen die
+Tages-HDRI. Nacht läuft ohne HDRI-Wechsel über `applyLight()` in `src/js/ui.js`:
+Abend-HDRI stark gedimmt nur als `scene.environment` (Reflexionen), dunkler
+Hinterhimmel, kühles Mondlicht als DirectionalLight, dichterer Fog, Innenlicht und
+LED-Kanten als Hauptlicht.
 
 ## Offen
 

@@ -9,6 +9,11 @@ mit Tür für eine Spindeltreppe um Ø 1,8 m; VELUX führt nur rechteckige Flach
 Ausstiegsfenster mit Kuppel-Aufsatz. Der Aufbau wird daher als Attika-Zylinder über dem
 bestehenden runden Dachdurchbruch modelliert, die Tür als eigene Geometrie.
 
+Beschluss (2026-12-20, Nutzer): Zylinder über dem Spindeldurchbruch, Durchmesser =
+Treppen-Ø + Wandaufbau; Glas im selben Modus wie die Fassade (Spiegel an/aus);
+gebogene Schiebetür als Geometrie; flacher Deckel mit Entwässerung. Die
+Durchgangshöhe wird als Parameter geführt, der Default ist als ANNAHME zu kennzeichnen.
+
 ## Masse und Kennwerte
 
 | Angabe | Wert | Quelle |
@@ -27,11 +32,13 @@ ohne Maßreferenz liefern.
 
 ## 3D-Umsetzungsnotiz
 
-Der Aufbau sitzt als Zylinder- oder Lathe-Geometrie über dem bestehenden runden
-Dachdurchbruch (`holeR`) und folgt der Modulhöhe aus `P.h`; die Tür erscheint als
-zylindrisches Segment oder schmales Rechteck-Loch in der Aufbautenwand. Stufenwerk
-bleibt die vorhandene `stair()`-Geometrie aus `src/js/house.js`. Keine externen Assets,
-keine Downloads.
+Der Aufbau sitzt als Zylinder über dem bestehenden runden Dachdurchbruch (`holeR`),
+Durchmesser = Treppen-Ø (`P.stair`) plus Wandaufbau; die Höhe folgt der Modulhöhe aus
+`P.h` bzw. dem Parameter Durchgangshöhe (Default als ANNAHME kennzeichnen). Das Glas
+läuft im selben Modus wie die Fassade (`applyGlass()`, Spiegel an/aus); die gebogene
+Schiebetür erscheint als Geometrie im Zylinder; oben sitzt ein flacher Deckel mit
+Entwässerung (Anschluss an entwaesserung.md). Stufenwerk bleibt die vorhandene
+`stair()`-Geometrie aus `src/js/house.js`. Keine externen Assets, keine Downloads.
 
 ## Offen
 

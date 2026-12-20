@@ -10,6 +10,10 @@ daher bei den bereits geladenen Maps; die warme Lärchen-Tönung erfolgt über
 `material.color` als dokumentierte Annahme. Die drei CC0-Kandidaten unten stehen nur als
 Vergleichstabelle und werden nicht heruntergeladen.
 
+Beschluss (2026-12-20, Nutzer): CC0-Holz-Maps (Normal/Roughness) als Basis verwenden,
+warme Lärchen-Tönung als dokumentierte Annahme. Dielenbreite massstäblich ableiten,
+Dielen in Längsrichtung der Fläche verlegen. Die Kandidaten bleiben Vergleichstabelle.
+
 ## Masse und Kennwerte
 
 | Angabe | Wert | Quelle |

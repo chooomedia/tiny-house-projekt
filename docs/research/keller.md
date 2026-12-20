@@ -4,19 +4,24 @@ Stand: 2026-12-20. Reine Recherche, keine Umsetzung.
 
 ## Entscheidung
 
-**Parametrisch bauen.** Der runde Technikkeller wird als Schachtgeometrie geführt; die
-Wavin-Nennweiten dienen als Größenreferenz. Der Begriff "weisse Wanne" wird nur mit
-Vorbehalt gedeutet (wasserdichter Beton), da die Deutung auf keiner seriösen Seite
-belegbar war.
+**Parametrisch bauen.** Der runde Technikkeller wird als Schachtgeometrie geführt.
+Wavin TEGRA ist ein Kontrollschacht, kein begehbarer Technikraum: Ø 1250 mm ist dafür
+zu klein, die Nennweiten dienen nur als Referenz für Kontrollschächte. Der Keller-Ø
+läuft als Parameter; der Default wird aus dem Inhalt abgeleitet (Haustechnik plus
+weitergeführte Spindeltreppe plus Bewegungsfläche) und als ANNAHME markiert.
+
+Beschluss (2026-12-20, Nutzer): "Weisse Wanne" behalten, als "Option, vom
+Bauingenieur zu bestätigen". Bauweise grossformatige Betonfertigteil-Ringe oder Ortbeton
+nur mit belegter Quelle nennen, sonst offen.
 
 ## Masse und Kennwerte
 
 | Produkt/Begriff | Wert | Quelle |
 |---|---|---|
-| Wavin TEGRA 1250 PE | "Großraumschacht mit besonders hohen Anforderungen", Nennweite Ø 1250 mm im Produktnamen (PE) | https://www.wavin.de/de/s/C04_F015_S040/tegra-1250-pe-der-grossraumschacht-mit-besonders-hohen-anforderungen |
-| Wavin TEGRA 1000 PP | "Kanalschacht aus Polypropylen", Nennweite Ø 1000 mm im Produktnamen | https://www.wavin.de/de/s/C04_F015_S220/tegra-1000-pp-der-kanalschacht-aus-polypropylen |
+| Wavin TEGRA 1250 PE | Kontrollschacht (kein begehbarer Technikraum; Ø 1250 mm für Technikkeller zu klein), "Großraumschacht mit besonders hohen Anforderungen", Nennweite Ø 1250 mm im Produktnamen (PE) | https://www.wavin.de/de/s/C04_F015_S040/tegra-1250-pe-der-grossraumschacht-mit-besonders-hohen-anforderungen |
+| Wavin TEGRA 1000 PP | Kontrollschacht, "Kanalschacht aus Polypropylen", Nennweite Ø 1000 mm im Produktnamen | https://www.wavin.de/de/s/C04_F015_S220/tegra-1000-pp-der-kanalschacht-aus-polypropylen |
 | Wavin Schachtkonfigurator | Konfigurator online (Tiefe, Deckel/Luke, Stige, Lüftung: JS-Inhalte, nicht extrahierbar) | https://promo.wavin.com/de-de/schachtkonfigurator |
-| "Weisse Wanne" | Übliche Bauwesen-Deutung: wasserdichter Beton, Abdichtung durch den Beton selbst statt Außenbahn ("graue Wanne" = Sichtbeton + außenliegende Bahnenabdichtung). Auf seriöser Seite (sia.ch, DIBt, Wikipedia) nicht belegbar, daher Deutung mit Vorbehalt | siehe Offen |
+| "Weisse Wanne" | **Option, vom Bauingenieur zu bestätigen** (Beschluss 2026-12-20). Übliche Bauwesen-Deutung: wasserdichter Beton, Abdichtung durch den Beton selbst statt Außenbahn ("graue Wanne" = Sichtbeton + außenliegende Bahnenabdichtung). Auf seriöser Seite (sia.ch, DIBt, Wikipedia) nicht belegbar | siehe Offen |
 | Roth Werke | Produktsuche als JS-App, Datenblätter existieren, aber keine in dieser Recherche verifizierbare Schacht-Produktseite | https://www.roth-werke.de/roth-produktsuche |
 
 ## Assets
@@ -27,9 +32,11 @@ Keine. Der Schacht wird parametrisch als Geometrie gebaut.
 
 Der Technikkeller erscheint als runder Schacht unter dem Hauskern: Zylinder- oder
 Rohrgeometrie mit Deckel/Luke und Lüftungsrohr als eigene Kleinteile. Der Durchmesser
-läuft als Parameter (Referenzwerte: Ø 1250 mm und Ø 1000 mm nach Wavin-Benennung), die
-Tiefe als annehmbarer Wert, beide im Beleg gekennzeichnet. Die Wanne bleibt im Modell
-einfarbig (Beton-Optik), ohne Abdichtungsdetails.
+läuft als Parameter; der Default wird aus dem Inhalt abgeleitet (Haustechnik plus
+weitergeführte Spindeltreppe plus Bewegungsfläche) und als ANNAHME gekennzeichnet. Die
+Tiefe ebenfalls als Annahme. Die Wanne bleibt im Modell einfarbig (Beton-Optik), ohne
+Abdichtungsdetails; "weisse Wanne" bleibt Option zur Bestätigung durch den
+Bauingenieur.
 
 ## Offen
 
@@ -43,3 +50,6 @@ einfarbig (Beton-Optik), ohne Abdichtungsdetails.
 - "Weisse Wanne": Quelle der Deutung nicht belegbar (Wikipedia-API blockiert, Internet
   Archive "temporarily offline"); ob "weiss-hart-PVC" eine Bauweise ist: nicht belegt.
 - Beworbene Fertigteil-Systeme für runde Technikkeller mit Durchmessern: offen.
+- Bauweise grossformatige Betonfertigteil-Ringe oder Ortbeton: ohne belegte Quelle offen.
+- Keller-Ø Default: Ableitung aus dem Inhalt (Haustechnik + Spindeltreppen-Verlängerung +
+  Bewegungsfläche) ist Annahme, keine Normangabe.
