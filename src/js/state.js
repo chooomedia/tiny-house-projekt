@@ -10,7 +10,7 @@ export const LAYOUTS={bridge:1,l:1,one:1};
 // Aufbauhöhe über dem OG-Dach (lichte Durchgangshöhe, Default 2.0 als ANNAHME),
 // Keller-Ø des Technikkellers (aus dem Inhalt abgeleitet: Haustechnik + Spindelfuß +
 // Bewegungsfläche, Annahme; docs/research/keller.md - Schacht bleibt unter Grund,
-// daher kein Regler), Geländer, Sonnensegel
+// Regler 2.2-3.4 m als Annahme), Geländer, Sonnensegel
 export const DEF={h:2.9,kr:2,stair:1.8,auf:2,kel:2.6,rail:1,sail:true,sag:.25};
 export const P={...DEF};
 export const VIEWS={ecke:[19,9,19],front:[0,3.2,-24],nah:[10,1.7,11],oben:[0.01,44,0.01]};
