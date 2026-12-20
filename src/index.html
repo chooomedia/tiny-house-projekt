@@ -72,37 +72,13 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 <script type="module">
 import * as THREE from 'three';
 import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
-import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 import {$,QS,TEST,M,LAYOUTS,DEF,P,VIEWS,state,reduce,mulberry} from './js/state.js';
 import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmrem,env,sun,aniso,cubeCam} from './js/scene.js';
 import {mat,applyGlass} from './js/materials.js';
 import {ground} from './js/forest.js';
+import {assetsSettled,hdri} from './js/assets.js';
 
 
-
-// Fotorealismus: CC0-Assets asynchron nachladen. Lizenzmanifest: src/assets/assets.json,
-// daraus erzeugt: src/assets/LICENSES.md (tools/licenses.mjs), Prüfung: tools/audit-assets.py.
-// Fehlt oder lädt ein Asset fehl, bleibt die prozedurale Textur stehen:
-// quiet() schluckt den Fehler, applyPBR wird dann nie aufgerufen.
-const ASSETS='assets/';
-const quiet=pr=>pr.catch(()=>{});
-const tl=new THREE.TextureLoader();
-const loadTex=(url,srgb)=>new Promise((res,rej)=>tl.load(url,t=>{t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;res(t)},undefined,rej));
-const loadSet=dir=>Promise.all([loadTex(dir+'diffuse.jpg',1),loadTex(dir+'roughness.jpg'),loadTex(dir+'normal.jpg')]);
-const applyPBR=(m,p,rx,ry)=>{m.map=p[0];m.roughnessMap=p[1];m.normalMap=p[2];if(rx)m.map.repeat.set(rx,ry??rx),m.roughnessMap.repeat.set(rx,ry??rx),m.normalMap.repeat.set(rx,ry??rx);m.needsUpdate=true};
-const retiling=(p,rx,ry)=>p.map(t=>{const c=t.clone();c.repeat.set(rx,ry);c.needsUpdate=true;return c});
-let hdriRT=null;
-const hdriP=new Promise(res=>{new RGBELoader().load(ASSETS+'hdri/autumn_forest_02_2k.hdr',t=>{hdriRT=pmrem.fromEquirectangular(t);t.dispose();scene.environment=hdriRT.texture;res()},undefined,()=>res())});
-// Repeat-Werte spiegeln die bisherigen prozeduralen Texturen (Annahme, per Screenshot nachjustiert)
-const loads=[hdriP,
-quiet(loadSet(ASSETS+'tex/clad/').then(p=>applyPBR(mat.clad,p,4,1))),
-quiet(loadSet(ASSETS+'tex/oak/').then(p=>{applyPBR(mat.floor,p,4,2);applyPBR(mat.floorX,retiling(p,.6,.6))})),
-quiet(loadSet(ASSETS+'tex/deck/').then(p=>applyPBR(mat.deck,p,3,3))),
-quiet(loadSet(ASSETS+'tex/ground/').then(p=>applyPBR(ground.material,p,200))),
-// Stahl und Rahmen behalten ihre Farbe, bekommen nur Oberflächendetail
-quiet(Promise.all([loadTex(ASSETS+'tex/steel/roughness.jpg'),loadTex(ASSETS+'tex/steel/normal.jpg')]).then(([r,n])=>{r.repeat.set(3,3);n.repeat.set(3,3);for(const m of[mat.steel,mat.frame]){m.roughnessMap=r;m.normalMap=n;m.roughness=1;m.needsUpdate=true}}))];
-// Settled auch bei Fehlern, damit der Testmodus nie hängt
-const assetsSettled=Promise.allSettled(loads);
 
 // Haus: alle Masse in Metern, Koordinaten vor dem Zentrieren
 const W=M.W,L=M.L,BAY=L/4,F=.14;
@@ -219,7 +195,7 @@ function applyLight(){
  const e=state.eve,el=e?5:38,az=e?250:150;
  sun.setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-el),THREE.MathUtils.degToRad(az));
  for(const s of[sky,envSky]){const u=s.material.uniforms;u.turbidity.value=e?8:4;u.rayleigh.value=e?2.6:1.2;u.mieCoefficient.value=e?.008:.004;u.mieDirectionalG.value=.85;u.sunPosition.value.copy(sun)}
- env.rt?.dispose();env.rt=hdriRT?null:pmrem.fromScene(envScene);scene.environment=(hdriRT||env.rt).texture;
+ env.rt?.dispose();env.rt=hdri.rt?null:pmrem.fromScene(envScene);scene.environment=(hdri.rt||env.rt).texture;
  sunL.position.copy(sun).multiplyScalar(80);sunL.color.set(e?0xffa060:0xfff2dd);sunL.intensity=e?1.7:3.2;
  hemi.intensity=e?.22:.6;renderer.toneMappingExposure=e?.8:.62;
  scene.fog=new THREE.FogExp2(e?0xb98a6c:0xb5c3c6,e?.011:.009);
