@@ -11,7 +11,11 @@ import {$} from './state.js';
 let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'})}
 catch(e){$('lt').textContent='WebGL ist in diesem Browser nicht verfügbar.';throw e}
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+// Qualitätsstufe (A16): einmal beim Laden bestimmt. dPR, Schattenkarte,
+// Bloom-Abtastung und Baumzahl leiten sich davon ab; mobil runter, Desktop hoch.
+export const MOB=matchMedia('(pointer:coarse)').matches||innerWidth<820;
+export const QUAL={tier:MOB?'mittel':'hoch',dpr:MOB?1.5:2,shadow:MOB?1024:2048,bloomHalf:MOB,msaa:MOB?2:4,trees:MOB?.6:1};
+renderer.setPixelRatio(Math.min(devicePixelRatio,QUAL.dpr));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 // Schatten nur bei Licht-/Geometriewechsel neu berechnen (A16): Die
@@ -30,7 +34,7 @@ export const controls=new OrbitControls(camera,renderer.domElement);
 Object.assign(controls,{enableDamping:true,dampingFactor:.07,minDistance:3,maxDistance:170,maxPolarAngle:Math.PI*.495,autoRotateSpeed:.6});
 
 // Licht und Himmel
-export const sunL=new THREE.DirectionalLight(0xffffff,3);sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);
+export const sunL=new THREE.DirectionalLight(0xffffff,3);sunL.castShadow=true;sunL.shadow.mapSize.set(QUAL.shadow,QUAL.shadow);
 // Schattenkamera eng um das Haus (A16): ±30 statt ±36. Das Haus mit
 // Schattenwurf braucht etwa ±14; der Rest deckt den nächsten Busch-Ring
 // (ab 26 m) bis zum Lichtungsrand (36 m) ab. Texelmass: 2048/60 ≈ 34 px/m.

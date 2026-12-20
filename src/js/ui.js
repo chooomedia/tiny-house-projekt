@@ -3,28 +3,35 @@
 // jeder andere Platz im Modulgraphen wuerde einen Zyklus erzeugen.
 import * as THREE from 'three';
 import {$,QS,TEST,LAYOUTS,DEF,P,VIEWS,state,reduce} from './state.js';
-import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmrem,env,sun} from './scene.js';
+import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmrem,env,sun,QUAL} from './scene.js';
 import {mat,applyGlass} from './materials.js';
 import {assetsSettled,hdri,hdriEve} from './assets.js';
 import {build,updateRefl,lamps,leds,dims} from './house.js';
 
 // Kamera
 let tw=null;
-function go(k,instant){const v=VIEWS[k],p1=new THREE.Vector3(...v),t1=new THREE.Vector3(0,k==='oben'?0:2,0);if(instant||reduce){camera.position.copy(p1);controls.target.copy(t1);return}tw={p0:camera.position.clone(),t0:controls.target.clone(),p1,t1,s:performance.now()};$('views').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===k))}
-function zoom(f){camera.position.sub(controls.target).multiplyScalar(f).add(controls.target)}
+// Render-on-demand (A16): dirty=true erzwingt einen Frame bei Änderungen, die
+// controls.update() nicht als Bewegung meldet (Licht, Aufbau, Resize, Zoom).
+let dirty=true;
+function go(k,instant){const v=VIEWS[k],p1=new THREE.Vector3(...v),t1=new THREE.Vector3(0,k==='oben'?0:2,0);if(instant||reduce){camera.position.copy(p1);controls.target.copy(t1);dirty=true;return}tw={p0:camera.position.clone(),t0:controls.target.clone(),p1,t1,s:performance.now()};$('views').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===k))}
+function zoom(f){camera.position.sub(controls.target).multiplyScalar(f).add(controls.target);dirty=true}
 let lastS='';
 function scaleTxt(){const d=camera.position.distanceTo(controls.target),px=renderer.domElement.clientHeight/(2*d*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))),x=3779.53/px,e=10**Math.floor(Math.log10(x)-1),t='1:'+(Math.round(x/e)*e).toLocaleString('de-CH');if(t!==lastS){$('scale').textContent=t;lastS=t}}
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);labels.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();comp&&comp.setSize(w,h)}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);labels.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloomP&&bloomP.setSize(w*(QUAL.bloomHalf?.5:1),h*(QUAL.bloomHalf?.5:1))}dirty=true}
 // Bloom ueber postprocessing (pmndrs): Peer-Range zu three 0.169 belegt,
 // docs/research/led.md. Der Composer wird lazy beim ersten Abend/Nacht gebaut,
 // Tag rendert direkt; ein Import-Fehlschlag faellt auf direktes Rendern zurueck.
-let comp=null,compP=null;
+let comp=null,compP=null,bloomP=null;
+const bloomRes=()=>new THREE.Vector2(innerWidth*(QUAL.bloomHalf?.5:1),innerHeight*(QUAL.bloomHalf?.5:1));
 function ensureComposer(){
  if(comp||compP)return compP;
  compP=import('postprocessing').then(m=>{
-  comp=new m.EffectComposer(renderer);
+  // MSAA im Composer (A16): Canvas-antialias wirkt nur beim Direktrendern, im
+  // Composer übernimmt die Multisampling des Render-Targets - kein doppeltes AA.
+  comp=new m.EffectComposer(renderer,{multisampling:QUAL.msaa});
   comp.addPass(new m.RenderPass(scene,camera));
-  comp.addPass(new m.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.4,1));
+  bloomP=new m.UnrealBloomPass(bloomRes(),.55,.4,1);
+  comp.addPass(bloomP);
   return comp}).catch(()=>{comp=null;compP=null;return null});
  return compP;
 }
@@ -60,6 +67,7 @@ function applyLight(){
  // Schatten erst NACH der Spiegelkamera neu berechnen (A16): updateRefl
  // blendet das Haus aus und würde die Schattenkarte sonst ohne Haus füllen.
  renderer.shadowMap.needsUpdate=true;
+ dirty=true;
 }
 
 
@@ -78,6 +86,7 @@ $('bDim').onclick=()=>{state.dims=!state.dims;sync()};
 $('bAuto').onclick=()=>{state.auto=!state.auto;sync()};
 $('zIn').onclick=()=>zoom(.8);$('zOut').onclick=()=>zoom(1.25);
 controls.addEventListener('start',()=>{tw=null});
+controls.addEventListener('change',()=>{dirty=true});
 const PF={h:v=>v.toFixed(2)+' m',kr:v=>(v==2?'0.50':'2.25')+' m',stair:v=>v.toFixed(2)+' m',auf:v=>v.toFixed(2)+' m',rail:v=>v.toFixed(2)+' m',sag:v=>v.toFixed(2)+' m',mast:v=>v.toFixed(1)+' m'};
 function syncPar(){for(const k in PF){$('p_'+k).value=P[k];const o=$('o_'+k);o.textContent=PF[k](+P[k]);o.classList.toggle('warn',k==='stair'&&P.stair<1.8);if(k==='stair')o.title=P.stair<1.8?'Unter 1.80 m: nur als Nebentreppe empfohlen':''}$('p_sail').checked=P.sail;const t=state.layout==='bridge';['p_kr','p_stair','p_auf','p_rail','p_sag','p_mast','p_sail'].forEach(i=>$(i).disabled=!t)}
 let rb=0;function rebuild(){cancelAnimationFrame(rb);rb=requestAnimationFrame(()=>{build();applyLight()})}
@@ -110,9 +119,12 @@ function start(d){
  }
  go('ecke',true);
  let first=true;
+ // Render-on-demand (A16): gerendert wird nur bei Tween, Damping-Reste,
+ // Benutzereingabe oder dirty-Flag - im Stillstand bleibt die GPU idle.
  renderer.setAnimationLoop(now=>{
-  if(tw){let t=Math.min(1,(now-tw.s)/900);t=t<.5?2*t*t:1-((-2*t+2)**2)/2;camera.position.lerpVectors(tw.p0,tw.p1,t);controls.target.lerpVectors(tw.t0,tw.t1,t);if(t>=1)tw=null}
-  controls.update();renderNow();labels.render(scene,camera);scaleTxt();
+  if(tw){let t=Math.min(1,(now-tw.s)/900);t=t<.5?2*t*t:1-((-2*t+2)**2)/2;camera.position.lerpVectors(tw.p0,tw.p1,t);controls.target.lerpVectors(tw.t0,tw.t1,t);if(t>=1)tw=null;dirty=true}
+  const moved=controls.update();
+  if(dirty||moved){dirty=false;renderNow();labels.render(scene,camera);scaleTxt()}
   if(first){first=false;window.__ok=1;const l=$('load');l.style.opacity=0;setTimeout(()=>l.remove(),500)}
  });
 }
