@@ -156,7 +156,7 @@ const loadSet=dir=>Promise.all([loadTex(dir+'diffuse.jpg',1),loadTex(dir+'roughn
 const applyPBR=(m,p,rx,ry)=>{m.map=p[0];m.roughnessMap=p[1];m.normalMap=p[2];if(rx)m.map.repeat.set(rx,ry??rx),m.roughnessMap.repeat.set(rx,ry??rx),m.normalMap.repeat.set(rx,ry??rx);m.needsUpdate=true};
 const retiling=(p,rx,ry)=>p.map(t=>{const c=t.clone();c.repeat.set(rx,ry);c.needsUpdate=true;return c});
 let hdriRT=null;
-new RGBELoader().load(ASSETS+'hdri/autumn_forest_02_2k.hdr',t=>{hdriRT=pmrem.fromEquirectangular(t);t.dispose()},undefined,()=>{});
+new RGBELoader().load(ASSETS+'hdri/autumn_forest_02_2k.hdr',t=>{hdriRT=pmrem.fromEquirectangular(t);t.dispose();scene.environment=hdriRT.texture},undefined,()=>{});
 
 // Boden und Lichtung
 const ground=new THREE.Mesh(new THREE.CircleGeometry(420,72),new THREE.MeshStandardMaterial({map:tGround,roughness:1}));
@@ -301,7 +301,7 @@ function applyLight(){
  const e=state.eve,el=e?5:38,az=e?250:150;
  sun.setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-el),THREE.MathUtils.degToRad(az));
  for(const s of[sky,envSky]){const u=s.material.uniforms;u.turbidity.value=e?8:4;u.rayleigh.value=e?2.6:1.2;u.mieCoefficient.value=e?.008:.004;u.mieDirectionalG.value=.85;u.sunPosition.value.copy(sun)}
- envRT?.dispose();envRT=pmrem.fromScene(envScene);scene.environment=envRT.texture;
+ envRT?.dispose();envRT=hdriRT?null:pmrem.fromScene(envScene);scene.environment=(hdriRT||envRT).texture;
  sunL.position.copy(sun).multiplyScalar(80);sunL.color.set(e?0xffa060:0xfff2dd);sunL.intensity=e?1.7:3.2;
  hemi.intensity=e?.22:.6;renderer.toneMappingExposure=e?.8:.62;
  scene.fog=new THREE.FogExp2(e?0xb98a6c:0xb5c3c6,e?.011:.009);
