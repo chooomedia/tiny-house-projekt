@@ -119,6 +119,8 @@ function start(d){
    // Flimmer-Gate-Hook (tools/shot.py, A16): minimal um das Ziel orbit,
    // erneut rendern und renderer.info auslesen - nur im Testmodus.
    window.__orbit=deg=>{const t=controls.target,o=camera.position.clone().sub(t),a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);camera.position.set(t.x+o.x*c+o.z*s,camera.position.y,t.z-o.x*s+o.z*c);camera.lookAt(t);controls.update()};
+   // Freie Kamera/Ziel für Zusatz-Ansichten (Screenshots, kuenftige Test-Presets).
+   window.__cam=camera;window.__ctrl=controls;
    window.__render=()=>{renderNow();labels.render(scene,camera)};
    window.__info=()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
    window.__ok=1;window.__ready=true})();

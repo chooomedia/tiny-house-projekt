@@ -31,7 +31,7 @@ function cyl(a,b,r,m){const d=b.clone().sub(a),o=mesh(new THREE.CylinderGeometry
 const toLocal=(m,wx,wz)=>m.r?{x:wz-m.z,z:m.x+W-wx}:{x:wx-m.x,z:wz-m.z};
 const minus=(a,b,cuts)=>{let segs=[[a,b]];for(const [c0,c1] of cuts)segs=segs.flatMap(([s0,s1])=>c1<=s0||c0>=s1?[[s0,s1]]:[[s0,c0],[c1,s1]].filter(([p,q])=>q-p>.05));return segs};
 
-// m: {x,z,lv,r, cut:{0:[[a,b]],1:[...]}, open:[0|1], glassEnds, holeF, holeR, door, wet, frost}
+// m: {x,z,lv,r, cut:{0:[[a,b]],1:[...]}, open:[0|1], glassEnds, solid:[side], holeF, holeR, door, wet}
 function moduleMesh(m){
  const H=P.h,g=new THREE.Group(),gh=H-.55,gy=.25+gh/2;
  g.add(slab(L,W,.25,0,mat.frame,m.holeF),slab(L,W,.3,H-.3,mat.frame,m.holeR));
@@ -40,6 +40,9 @@ function moduleMesh(m){
  g.add(fl);
  for(const x of[F/2,L-F/2])for(const z of[F/2,W-F/2])g.add(box(F,H,F,mat.frame,x,H/2,z));
  for(const side of[0,1]){
+  // Geschlossene Längsseite (A5, z.B. Sanitär): durchgehende Lärche statt Glas,
+  // ohne Mullions; die Eckenpfosten bleiben.
+  if(m.solid?.includes(side)){g.add(box(L-2*F,gh,.1,mat.clad,L/2,gy,side?W-.05:.05));continue}
   const z=side?W-.03:.03,mz=side?W-.05:.05,segs=minus(F,L-F,m.cut?.[side]||[]);
   for(const [a,b] of segs){g.add(box(b-a,gh,.04,mat.glass,(a+b)/2,gy,z,false));for(const e of[a,b])if(e>F+.01&&e<L-F-.01)g.add(box(F,H,F,mat.frame,e,H/2,side?W-F/2:F/2))}
   for(let i=1;i<4;i++){const x=BAY*i;if(segs.some(([a,b])=>x>a+.05&&x<b-.05))g.add(box(.06,gh,.08,mat.frame,x,gy,mz))}
@@ -56,7 +59,6 @@ function moduleMesh(m){
   p.add(box(w-.05,dh-.05,.025,mat.glass,0,0,0,false),box(w,.05,.065,mat.frame,0,dh/2,0),box(w,.05,.065,mat.frame,0,-dh/2,0),box(.05,dh,.065,mat.frame,-w/2,0,0),box(.05,dh,.065,mat.frame,w/2,0,0),box(.04,dh-.05,.065,mat.frame,0,0,0),box(.03,.9,.05,mat.steel,w/2-.16,-.05,-.04));
   g.add(p)}
  if(m.wet)g.add(box(1.5,2.3,W-.4,mat.wet,L-.95,.25+1.15,W/2));
- if(m.frost)g.add(box(m.frost[1]-m.frost[0],gh,.02,mat.frost,(m.frost[0]+m.frost[1])/2,gy,.1,false));
  // LED-Kante am Dachfries: schmale emittierende Leiste entlang aller vier Kanten
  const strips=[];
  for(const z of[.02,W-.02])strips.push(box(L,.06,.04,mat.led,L/2,H-.06,z,false));
@@ -104,7 +106,9 @@ export function build(){
  let info='';
  if(lay==='one')mods.push({x:0,z:0,lv:0,r:0,wet:true});
  else{
-  const A={x:0,z:0,lv:0,r:0,cut:{1:[[0,W]]},frost:[F,W-F]},B={x:0,z:3,lv:0,r:1,open:[0]};
+  // A4: Stirnseiten der EG-Module verglast (2 Elemente + Mittelpfosten);
+  // A5: Sanitär-Längsseite (side 0) geschlossen aus Lärche, kein Milchglas-Feld.
+  const A={x:0,z:0,lv:0,r:0,cut:{1:[[0,W]]},glassEnds:true,solid:[0]},B={x:0,z:3,lv:0,r:1,open:[0],glassEnds:true};
   mods.push(A,B);
   house.add(box(W-2*F,2.35,1.16,mat.wet,W/2,.25+1.175,F+.58));
   house.add(boxB(4,.25,7,mat.deck,W+2,.125,3+3.5,'u',10));
