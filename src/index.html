@@ -75,6 +75,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {Sky} from 'three/addons/objects/Sky.js';
 import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 
 const $=id=>document.getElementById(id);
 const M={L:7,W:3};
@@ -143,6 +144,19 @@ const mat={
  sail:new THREE.MeshStandardMaterial({color:0xece6da,roughness:.95,side:THREE.DoubleSide}),
  line:new THREE.LineBasicMaterial({color:0x2bd17e,depthTest:false,transparent:true})
 };
+
+// Fotorealismus: CC0-Assets asynchron nachladen (siehe assets/LICENSES.md).
+// Fehlt oder lädt ein Asset fehl, bleibt die prozedurale Textur stehen:
+// quiet() schluckt den Fehler, applyPBR wird dann nie aufgerufen.
+const ASSETS='assets/';
+const quiet=pr=>pr.catch(()=>{});
+const tl=new THREE.TextureLoader();
+const loadTex=(url,srgb)=>new Promise((res,rej)=>tl.load(url,t=>{t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;res(t)},undefined,rej));
+const loadSet=dir=>Promise.all([loadTex(dir+'diffuse.jpg',1),loadTex(dir+'roughness.jpg'),loadTex(dir+'normal.jpg')]);
+const applyPBR=(m,p,rx,ry)=>{m.map=p[0];m.roughnessMap=p[1];m.normalMap=p[2];if(rx)m.map.repeat.set(rx,ry??rx),m.roughnessMap.repeat.set(rx,ry??rx),m.normalMap.repeat.set(rx,ry??rx);m.needsUpdate=true};
+const retiling=(p,rx,ry)=>p.map(t=>{const c=t.clone();c.repeat.set(rx,ry);c.needsUpdate=true;return c});
+let hdriRT=null;
+new RGBELoader().load(ASSETS+'hdri/autumn_forest_02_2k.hdr',t=>{hdriRT=pmrem.fromEquirectangular(t);t.dispose()},undefined,()=>{});
 
 // Boden und Lichtung
 const ground=new THREE.Mesh(new THREE.CircleGeometry(420,72),new THREE.MeshStandardMaterial({map:tGround,roughness:1}));
