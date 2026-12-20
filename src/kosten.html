@@ -125,67 +125,23 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 </div></section>
 <footer><div class="w">Keine Rechtsberatung. Verbindlich sind Gemeinde und kantonale Ämter. Stand der Recherche: Dezember 2026.</div></footer>
 
-<script>
+<script type="module">
+import {F,D,chf,calc as calcAll} from './js/costs.js';
 {
-const F=[
- ['Grundstück',[
-  ['land','Grundstücksfläche (m²)',200,'a','Haus 21 m² plus Grenzabstände, je nach Gemeinde'],
-  ['lp','Bodenpreis (CHF/m²)',200,'a','Vergleich: Liedertswil BL 196 (Ø 2021-24), Kanton Jura 150 (2021)'],
-  ['nk','Kaufnebenkosten (%)',3,'a','Notar, Grundbuch, Handänderung je nach Kanton']]],
- ['Modul und Import',[
-  ['mod','Modul ab Werk (CHF)',25000,'a','Durch die Offerte des Herstellers ersetzen'],
-  ['fr','Fracht China bis Grundstück (CHF)',6000,'a','Seefracht-Richtwert ab ca. 2700 USD, dazu Überbreite und Lkw'],
-  ['zoll','Zoll (CHF)',0,'a','Industriezölle seit 2024 aufgehoben, Tarif bei tares.ch prüfen'],
-  ['mwst','Einfuhr-MWST (%)',8.1,'q','Normalsatz, auf Zollwert inkl. Fracht']]],
- ['Bewilligung und Anpassung',[
-  ['pl','Planer, Statik, Energienachweis (CHF)',6000,'a','Baugesuch braucht Pläne nach Schweizer Normen'],
-  ['geb','Baubewilligungsgebühr (CHF)',1500,'a','Je nach Gemeinde'],
-  ['el','Elektro-Abnahme und Anpassung (CHF)',4000,'a','Sicherheitsnachweis nach NIV durch kontrollberechtigte Person']]],
- ['Aufstellen',[
-  ['fu','Fundament, z.B. Schraubfundamente (CHF)',5000,'a',''],
-  ['kr','Kran und Montage (CHF)',3000,'a',''],
-  ['zu','Zufahrt, Anschlussgebühren (CHF)',5000,'a','']]],
- ['Wasser und Abwasser',[
-  ['bt','Brunnen: Bohrtiefe (m)',30,'a','Hydrogeologe klärt die Tiefe'],
-  ['bm','Brunnen: Kosten pro Meter (CHF)',200,'a','In DE meist 80-200 EUR/m, Schweiz eher darüber'],
-  ['bp','Pumpe, Filter, Ausbau (CHF)',4000,'a',''],
-  ['bb','Bohr-/Gewässerschutzbewilligung (CHF)',250,'q','Beispiel SO: Grundgebühr Sondierung CHF 250'],
-  ['wa','Wasseranalyse und Aufbereitung (CHF)',1500,'a',''],
-  ['ab','Abwasser: Kanalanschluss oder Kleinkläranlage (CHF)',15000,'a','Abwasser gehört zur Erschliessung']]],
- ['Strom (Insel)',[
-  ['kwp','PV-Leistung (kWp)',5,'a','Winter beachten: Heizung braucht viel Strom'],
-  ['pkwp','Kosten pro kWp (CHF)',2000,'a',''],
-  ['kwh','Batteriespeicher (kWh)',15,'a',''],
-  ['pkwh','Kosten pro kWh Speicher (CHF)',700,'a','']]],
- ['Reserve',[['res','Reserve (%)',15,'a','Unvorhergesehenes, Nachforderungen der Behörde']]]
-];
-const D={};F.forEach(g=>g[1].forEach(r=>D[r[0]]=r[2]));
 const f=document.getElementById('f');
 f.innerHTML=F.map(([g,rs])=>`<fieldset><legend>${g}</legend>${rs.map(([id,l,v,s,n])=>`<div class="row"><label for="${id}">${l} <span class="tag ${s}">${s=='q'?'Quelle':'Annahme'}</span>${n?`<small>${n}</small>`:''}</label><input type="number" id="${id}" value="${v}" min="0" step="any" inputmode="decimal"></div>`).join('')}</fieldset>`).join('');
 const v=i=>+document.getElementById(i).value||0;
-const chf=n=>'CHF '+Math.round(n).toLocaleString('de-CH');
 let last=[];
 function calc(){
- const land=v('land')*v('lp'),nk=land*v('nk')/100;
- const imp=v('mod')+v('fr')+v('zoll'),mw=imp*v('mwst')/100;
- const grp=[
-  ['Grundstück',land+nk],
-  ['Modul und Import',imp+mw],
-  ['Bewilligung und Anpassung',v('pl')+v('geb')+v('el')],
-  ['Aufstellen',v('fu')+v('kr')+v('zu')],
-  ['Wasser und Abwasser',v('bt')*v('bm')+v('bp')+v('bb')+v('wa')+v('ab')],
-  ['Strom (Insel)',v('kwp')*v('pkwp')+v('kwh')*v('pkwh')]];
- const sub=grp.reduce((a,b)=>a+b[1],0),res=sub*v('res')/100,tot=sub+res;
- grp.push(['Reserve',res]);
- const q=mw+v('bb'),ann=tot-q;
- last=grp;
- const mx=Math.max(...grp.map(g=>g[1]),1);
- document.getElementById('tot').textContent=chf(tot);
- document.getElementById('kTot').textContent=chf(tot);
- document.getElementById('kAnn').textContent=Math.round(ann/tot*100||0)+' %';
- document.getElementById('split').innerHTML=`Belegt: <b>${chf(q)}</b> · Annahmen: <b>${chf(ann)}</b>`;
- document.getElementById('noLand').textContent=chf(tot-(land+nk)*(1+v('res')/100));
- document.getElementById('bars').innerHTML=grp.map(([n,x])=>`<div class="bar"><div><span>${n}</span><span>${chf(x)}</span></div><i style="width:${x/mx*100}%"></i></div>`).join('');
+ const w={};for(const k in D)w[k]=v(k);
+ const r=calcAll(w);last=r.grp;
+ const mx=Math.max(...r.grp.map(g=>g[1]),1);
+ document.getElementById('tot').textContent=chf(r.tot);
+ document.getElementById('kTot').textContent=chf(r.tot);
+ document.getElementById('kAnn').textContent=Math.round(r.ann/r.tot*100||0)+' %';
+ document.getElementById('split').innerHTML=`Belegt: <b>${chf(r.q)}</b> · Annahmen: <b>${chf(r.ann)}</b>`;
+ document.getElementById('noLand').textContent=chf(r.noLand);
+ document.getElementById('bars').innerHTML=r.grp.map(([n,x])=>`<div class="bar"><div><span>${n}</span><span>${chf(x)}</span></div><i style="width:${x/mx*100}%"></i></div>`).join('');
 }
 f.addEventListener('input',calc);calc();
 document.getElementById('rs').onclick=()=>{for(const k in D)document.getElementById(k).value=D[k];calc()};
