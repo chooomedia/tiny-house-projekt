@@ -1,0 +1,31 @@
+// Landschaft: Boden, Lichtung und der instanzierte Wald. Eigener Zufallsstrom
+// (Seed 42), bewusst nicht der Textur-Stream (Seed 7) aus materials.js.
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {mulberry} from './state.js';
+import {scene} from './scene.js';
+import {tGround,tGrass,tFade} from './materials.js';
+
+// Boden und Lichtung
+export const ground=new THREE.Mesh(new THREE.CircleGeometry(420,72),new THREE.MeshStandardMaterial({map:tGround,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const clearing=new THREE.Mesh(new THREE.CircleGeometry(36,72),new THREE.MeshStandardMaterial({map:tGrass,alphaMap:tFade,transparent:true,depthWrite:false,roughness:1}));
+clearing.rotation.x=-Math.PI/2;clearing.position.y=.02;clearing.receiveShadow=true;scene.add(clearing);
+
+// Wald (instanziert)
+{
+ const R=mulberry(42),up=new THREE.Vector3(0,1,0),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),s=new THREE.Vector3(),col=new THREE.Color();
+ const spruce=mergeGeometries([0,1,2,3,4,5,6].map(i=>new THREE.ConeGeometry(2.8-i*.36,3.6,16,1,true).translate(0,3+i*1.85,0)));
+ const trunkS=new THREE.CylinderGeometry(.14,.3,4,7).translate(0,2,0);
+ const crown=new THREE.IcosahedronGeometry(2.8,2).scale(1,1.2,1).translate(0,7,0);
+ const trunkD=new THREE.CylinderGeometry(.12,.22,5.5,7).translate(0,2.75,0);
+ const bush=new THREE.IcosahedronGeometry(.8,1).scale(1,.6,1).translate(0,.35,0);
+ const leaf=new THREE.MeshStandardMaterial({roughness:.95,side:THREE.DoubleSide});
+ const bark=new THREE.MeshStandardMaterial({color:0x3b2c22,roughness:1});
+ const plant=(n,geoms,rMin,rMax,k0,k1,hsl)=>{const ms=geoms.map(([g,m])=>new THREE.InstancedMesh(g,m,n));for(let i=0;i<n;i++){const a=R()*Math.PI*2,r=rMin+R()**.8*(rMax-rMin),k=k0+R()*(k1-k0);p.set(Math.cos(a)*r,0,Math.sin(a)*r);s.set(k,k*(.9+R()*.3),k);q.setFromAxisAngle(up,R()*6.28);m4.compose(p,q,s);ms.forEach(m=>m.setMatrixAt(i,m4));col.setHSL(hsl[0]+R()*hsl[1],hsl[2],hsl[3]+R()*hsl[4]);ms[0].setColorAt(i,col)}ms.forEach(m=>{m.castShadow=m.receiveShadow=true;scene.add(m)})};
+ plant(620,[[spruce,leaf],[trunkS,bark]],32,140,.8,1.5,[.3,.05,.38,.07,.06]);
+ plant(120,[[crown,leaf],[trunkD,bark]],34,120,.8,1.3,[.22,.06,.38,.13,.07]);
+ plant(260,[[bush,leaf]],26,50,.6,1.6,[.24,.06,.36,.1,.07]);
+}
+
+
