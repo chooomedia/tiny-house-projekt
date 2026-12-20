@@ -130,6 +130,14 @@ export function build(){
  drainAt(6.3,H,2.6);
  if(lay!=='one'){drainAt(.5,H,9.5);house.add(box(3.9,.02,.05,mat.frame,5,.24,9.96,false))}
  if(top)drainAt(2.3,2*H,3-BAY*P.kr+6.5);
+ // Technikkeller (docs/research/keller.md): der Schacht unter dem Hauskern (Ø P.kel,
+ // aus dem Inhalt abgeleitet, Annahme) bleibt unter Grund und wird nicht gerendert;
+ // sichtbar sind nur Luke und Lüftungsrohr auf Bodenniveau östlich des Hauskerns,
+ // auf Höhe des Spindelfußes.
+ {const hx=7.55,hz=2.0;
+  const hatch=mesh(new THREE.CylinderGeometry(.45,.45,.04,32),mat.steel);hatch.position.set(hx,.01,hz);house.add(hatch);
+  const vent=mesh(new THREE.CylinderGeometry(.075,.075,.9,16),mat.steel);vent.position.set(hx,.45,hz-.65);house.add(vent);
+  const cap=mesh(new THREE.CylinderGeometry(.1,.1,.03,16),mat.steel);cap.position.set(hx,.915,hz-.65);house.add(cap)}
  const c=new THREE.Box3().setFromObject(house).getCenter(V3(0,0,0));
  house.position.set(-c.x,0,-c.z);house.updateMatrixWorld(true);
  const bb=new THREE.Box3().setFromObject(house);

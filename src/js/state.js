@@ -8,8 +8,10 @@ export const M={L:7,W:3};
 export const LAYOUTS={bridge:1,l:1,one:1};
 // Parameter: Modulhöhe, Auskragung OG in Glasfeldern (2 = 0.50 m, 3 = 2.25 m), Treppe,
 // Aufbauhöhe über dem OG-Dach (lichte Durchgangshöhe, Default 2.0 als ANNAHME),
-// Geländer, Sonnensegel
-export const DEF={h:2.9,kr:2,stair:1.8,auf:2,rail:1,sail:true,sag:.25,mast:3.4};
+// Keller-Ø des Technikkellers (aus dem Inhalt abgeleitet: Haustechnik + Spindelfuß +
+// Bewegungsfläche, Annahme; docs/research/keller.md - Schacht bleibt unter Grund,
+// daher kein Regler), Geländer, Sonnensegel
+export const DEF={h:2.9,kr:2,stair:1.8,auf:2,kel:2.6,rail:1,sail:true,sag:.25,mast:3.4};
 export const P={...DEF};
 export const VIEWS={ecke:[19,9,19],front:[0,3.2,-24],nah:[10,1.7,11],oben:[0.01,44,0.01]};
 export const state={layout:'bridge',eve:false,night:false,mirror:true,dims:true,auto:false,p:P};
