@@ -71,52 +71,15 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 <script>setTimeout(()=>{const lt=document.getElementById('lt');if(!window.__ok&&lt)lt.textContent='3D konnte nicht geladen werden. Seite neu laden oder WebGL im Browser aktivieren.'},20000)</script>
 <script type="module">
 import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {Sky} from 'three/addons/objects/Sky.js';
-import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
+import {$,QS,TEST,M,LAYOUTS,DEF,P,VIEWS,state,reduce,mulberry} from './js/state.js';
+import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmrem,env,sun,aniso,cubeRT,cubeCam} from './js/scene.js';
 
-const $=id=>document.getElementById(id);
-// Testmodus für deterministische Screenshots: ?test=1 rendert genau einen Frame
-const QS=new URLSearchParams(location.search);const TEST=QS.get('test')==='1';
-const M={L:7,W:3};
-const LAYOUTS={bridge:1,l:1,one:1};
-// Parameter: Modulhöhe, Auskragung OG in Glasfeldern (2 = 0.50 m, 3 = 2.25 m), Treppe, Geländer, Sonnensegel
-const DEF={h:2.9,kr:2,stair:1.8,rail:1,sail:true,sag:.25,mast:3.4};
-const P={...DEF};
-const VIEWS={ecke:[19,9,19],front:[0,3.2,-24],nah:[10,1.7,11],oben:[0.01,44,0.01]};
-const state={layout:'bridge',eve:false,mirror:true,dims:true,auto:false,p:P};
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const rnd=mulberry(7);
 
-let renderer;
-try{renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'})}
-catch(e){$('lt').textContent='WebGL ist in diesem Browser nicht verfügbar.';throw e}
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-
-const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(40,1,0.1,3000);
-const labels=new CSS2DRenderer();labels.domElement.className='labels';document.body.appendChild(labels.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);
-Object.assign(controls,{enableDamping:true,dampingFactor:.07,minDistance:3,maxDistance:170,maxPolarAngle:Math.PI*.495,autoRotateSpeed:.6});
-
-// Licht und Himmel
-const sunL=new THREE.DirectionalLight(0xffffff,3);sunL.castShadow=true;sunL.shadow.mapSize.set(2048,2048);
-Object.assign(sunL.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:220});
-sunL.shadow.bias=-.0004;sunL.shadow.normalBias=.03;scene.add(sunL);
-const hemi=new THREE.HemisphereLight(0xcfe3ff,0x3a3020,.6);scene.add(hemi);
-const sky=new Sky();sky.scale.setScalar(2000);scene.add(sky);
-const envScene=new THREE.Scene(),envSky=new Sky();envSky.scale.setScalar(2000);envScene.add(envSky);
-const pmrem=new THREE.PMREMGenerator(renderer);let envRT;
-const sun=new THREE.Vector3();
-
 // Texturen (prozedural, keine externen Bilder)
-const aniso=renderer.capabilities.getMaxAnisotropy();
 function tex(w,h,draw,rx=1,ry=rx,color=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(color)t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=aniso;return t}
 function speckle(g,w,h,base,cols,n,sz){g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<n;i++){g.globalAlpha=.3+rnd()*.55;g.fillStyle=cols[i%cols.length];const s=1+rnd()*sz;g.fillRect(rnd()*w,rnd()*h,s,s*(.6+rnd()))}g.globalAlpha=1}
 function boards(g,w,h,c,n,vert){const bw=(vert?w:h)/n;for(let i=0;i<n;i++){const k=.8+rnd()*.32;g.fillStyle=`rgb(${c[0]*k|0},${c[1]*k|0},${c[2]*k|0})`;vert?g.fillRect(i*bw,0,bw,h):g.fillRect(0,i*bw,w,bw);g.strokeStyle='rgba(0,0,0,.16)';g.lineWidth=1;for(let j=0;j<16;j++){const o=i*bw+rnd()*bw,d=()=>rnd()*5-2.5;g.beginPath();if(vert){g.moveTo(o,0);g.bezierCurveTo(o+d(),h*.33,o+d(),h*.66,o,h)}else{g.moveTo(0,o);g.bezierCurveTo(w*.33,o+d(),w*.66,o+d(),w,o)}g.stroke()}g.fillStyle='rgba(0,0,0,.55)';vert?g.fillRect(i*bw,0,2,h):g.fillRect(0,i*bw,w,2)}}
@@ -193,9 +156,6 @@ clearing.rotation.x=-Math.PI/2;clearing.position.y=.02;clearing.receiveShadow=tr
  plant(260,[[bush,leaf]],26,50,.6,1.6,[.24,.06,.36,.1,.07]);
 }
 
-// Spiegelung: Würfelkamera sieht den Wald
-const cubeRT=new THREE.WebGLCubeRenderTarget(512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
-const cubeCam=new THREE.CubeCamera(.5,1500,cubeRT);scene.add(cubeCam);
 mat.glass.envMap=cubeRT.texture;
 
 // Haus: alle Masse in Metern, Koordinaten vor dem Zentrieren
@@ -314,7 +274,7 @@ function applyLight(){
  const e=state.eve,el=e?5:38,az=e?250:150;
  sun.setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-el),THREE.MathUtils.degToRad(az));
  for(const s of[sky,envSky]){const u=s.material.uniforms;u.turbidity.value=e?8:4;u.rayleigh.value=e?2.6:1.2;u.mieCoefficient.value=e?.008:.004;u.mieDirectionalG.value=.85;u.sunPosition.value.copy(sun)}
- envRT?.dispose();envRT=hdriRT?null:pmrem.fromScene(envScene);scene.environment=(hdriRT||envRT).texture;
+ env.rt?.dispose();env.rt=hdriRT?null:pmrem.fromScene(envScene);scene.environment=(hdriRT||env.rt).texture;
  sunL.position.copy(sun).multiplyScalar(80);sunL.color.set(e?0xffa060:0xfff2dd);sunL.intensity=e?1.7:3.2;
  hemi.intensity=e?.22:.6;renderer.toneMappingExposure=e?.8:.62;
  scene.fog=new THREE.FogExp2(e?0xb98a6c:0xb5c3c6,e?.011:.009);

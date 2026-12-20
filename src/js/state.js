@@ -1,0 +1,15 @@
+// Gemeinsamer Zustand, Parameter und DOM-Helfer. Kein three-Import: dieses Modul
+// darf von ueberall importiert werden, ohne Abhaengigkeitskreise zu erzeugen.
+export const $=id=>document.getElementById(id);
+// Testmodus für deterministische Screenshots: ?test=1 rendert genau einen Frame
+export const QS=new URLSearchParams(location.search);
+export const TEST=QS.get('test')==='1';
+export const M={L:7,W:3};
+export const LAYOUTS={bridge:1,l:1,one:1};
+// Parameter: Modulhöhe, Auskragung OG in Glasfeldern (2 = 0.50 m, 3 = 2.25 m), Treppe, Geländer, Sonnensegel
+export const DEF={h:2.9,kr:2,stair:1.8,rail:1,sail:true,sag:.25,mast:3.4};
+export const P={...DEF};
+export const VIEWS={ecke:[19,9,19],front:[0,3.2,-24],nah:[10,1.7,11],oben:[0.01,44,0.01]};
+export const state={layout:'bridge',eve:false,mirror:true,dims:true,auto:false,p:P};
+export const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
