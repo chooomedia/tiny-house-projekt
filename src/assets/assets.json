@@ -15,6 +15,20 @@
    "status": "candidate"
   },
   {
+   "id": "hdri/dark_autumn_forest_2k",
+   "file": "hdri/dark_autumn_forest_2k.hdr",
+   "source": "Poly Haven",
+   "source_url": "https://polyhaven.com/a/dark_autumn_forest",
+   "author": "Dimitrios Savva, Greg Zaal",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "attribution_required": false,
+   "modified": false,
+   "modifications": "",
+   "retrieved": "2026-12-20",
+   "status": "candidate"
+  },
+  {
    "id": "tex/clad/diffuse",
    "file": "tex/clad/diffuse.jpg",
    "source": "Poly Haven",

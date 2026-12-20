@@ -7,6 +7,7 @@ Prüfung: `python3 tools/audit-assets.py`.
 | Datei | Asset | Quelle | Lizenz | Abruf | Status |
 |---|---|---|---|---|---|
 | hdri/autumn_forest_02_2k.hdr | autumn_forest_02 | https://polyhaven.com/a/autumn_forest_02 | CC0-1.0 | 2026-12-20 | candidate |
+| hdri/dark_autumn_forest_2k.hdr | dark_autumn_forest | https://polyhaven.com/a/dark_autumn_forest | CC0-1.0 | 2026-12-20 | candidate |
 | tex/clad/diffuse.jpg | dark_wooden_planks | https://polyhaven.com/a/dark_wooden_planks | CC0-1.0 | 2026-12-20 | candidate |
 | tex/clad/normal.jpg | dark_wooden_planks | https://polyhaven.com/a/dark_wooden_planks | CC0-1.0 | 2026-12-20 | candidate |
 | tex/clad/roughness.jpg | dark_wooden_planks | https://polyhaven.com/a/dark_wooden_planks | CC0-1.0 | 2026-12-20 | candidate |

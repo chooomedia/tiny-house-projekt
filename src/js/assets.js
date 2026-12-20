@@ -24,8 +24,12 @@ const applyPBR=(m,p,rx,ry)=>{m.map=p[0];m.roughnessMap=p[1];m.normalMap=p[2];if(
 const retiling=(p,rx,ry)=>p.map(t=>{const c=t.clone();c.repeat.set(rx,ry);c.needsUpdate=true;return c});
 export const hdri={rt:null};
 const hdriP=new Promise(res=>{new RGBELoader().load(ASSETS+'hdri/autumn_forest_02_2k.hdr',t=>{hdri.rt=pmrem.fromEquirectangular(t);t.dispose();scene.environment=hdri.rt.texture;res()},undefined,()=>res())});
+// Abend-HDRI (CC0, Poly Haven): traegt den gedimmten Reflexions-Environment von
+// Abend und Nacht (applyLight in ui.js); Holder, weil applyLight ihn ersetzen darf.
+export const hdriEve={rt:null};
+const hdriEveP=new Promise(res=>{new RGBELoader().load(ASSETS+'hdri/dark_autumn_forest_2k.hdr',t=>{hdriEve.rt=pmrem.fromEquirectangular(t);t.dispose();res()},undefined,()=>res())});
 // Repeat-Werte spiegeln die bisherigen prozeduralen Texturen (Annahme, per Screenshot nachjustiert)
-const loads=[hdriP,
+const loads=[hdriP,hdriEveP,
 quiet(loadSet(ASSETS+'tex/clad/').then(p=>applyPBR(mat.clad,p,4,1))),
 quiet(loadSet(ASSETS+'tex/oak/').then(p=>{applyPBR(mat.floor,p,4,2);applyPBR(mat.floorX,retiling(p,.6,.6))})),
 quiet(loadSet(ASSETS+'tex/deck/').then(p=>applyPBR(mat.deck,p,3,3))),
