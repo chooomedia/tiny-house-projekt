@@ -122,7 +122,17 @@ export function build(){
    if(onA){house.add(box(4,.06,3,mat.deck,W+2,y+.03,1.5));house.add(box(.3,.012,.3,mat.steel,W+3.6,y+.054,.35,false));const yy=y+.06;house.add(railing(W,.01,L-.01,.01,yy),railing(L-.01,0,L-.01,W,yy),railing(L,W-.01,W,W-.01,yy));C.door={a:BAY*(P.kr-1),b:BAY*P.kr}}
    else{const d=rB[3]-rB[1];house.add(box(W,.06,d,mat.deck,W/2,y+.03,rB[1]+d/2));house.add(box(.3,.012,.3,mat.steel,.4,y+.054,rB[3]-.35,false));const yy=y+.06;house.add(railing(.01,rB[1],.01,10,yy),railing(0,9.99,W,9.99,yy),railing(W-.01,10,W-.01,rB[1],yy));C.door={end:1,a:W/2-.6,b:W/2+.6}}
    if(P.sail){const p1=V3(W,2*H,z0+L),p2=V3(L+.3,P.mast,10.3),p3=V3(L+.3,P.mast-.4,3.3);house.add(sailMesh(p1,p2,p3));
-    for(const p of[p2,p3])house.add(cyl(V3(p.x+.45,0,p.z+(p.z>6?.35:-.35)),p,.05,mat.steel))}
+    // Segel-Hardware (docs/research/segel.md, Referenz Sonnenmax): Augplatte
+    // (100x60 mm) am Hauswand-Anker, Karabiner (Ø 80 mm, Material-Ø 8 mm) und
+    // Wantenspanner (185 mm, M8) an allen drei Ecken, Bodenhülse (50 cm) an den
+    // Mastfüßen; sailMesh selbst bleibt unverändert.
+    const cen=p1.clone().add(p2).add(p3).multiplyScalar(1/3);
+    for(const p of[p1,p2,p3]){const dir=cen.clone().sub(p).normalize();
+     const kb=mesh(new THREE.TorusGeometry(.04,.004,8,20),mat.steel);kb.position.copy(p).add(dir.clone().multiplyScalar(.06));kb.rotation.x=Math.PI/2;house.add(kb);
+     house.add(cyl(p.clone().add(dir.clone().multiplyScalar(.14)),p.clone().add(dir.clone().multiplyScalar(.325)),.012,mat.steel))}
+    house.add(box(.1,.012,.06,mat.steel,W-.06,2*H+.006,z0+L-.05,false));
+    for(const p of[p2,p3]){const base=V3(p.x+.45,0,p.z+(p.z>6?.35:-.35)),dir=p.clone().sub(base).normalize();house.add(cyl(base,base.clone().add(dir.clone().multiplyScalar(.5)),.07,mat.steel));house.add(cyl(base,p,.05,mat.steel))}
+   }
   }
  }
  for(const m of mods)house.add(moduleMesh(m));
