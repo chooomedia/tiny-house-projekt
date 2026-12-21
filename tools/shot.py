@@ -37,6 +37,8 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
+from devserver import default_base, ensure_server
+
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / 'tools' / 'shots'
 BASELINES = ROOT / 'tools' / 'baselines'
@@ -253,12 +255,17 @@ async def run_live(browser, base):
 
 async def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--base-url', default=os.environ.get('BASE_URL', f"http://127.0.0.1:{os.environ.get('PORT', '8765')}"))
+    ap.add_argument('--base-url', default=default_base())
     ap.add_argument('--self-check', action='store_true', help='Noise-Floor messen')
     ap.add_argument('--update-baseline', action='store_true')
     ap.add_argument('--strict', action='store_true')
     ap.add_argument('--live', action='store_true', help='alte Klick-Sequenz')
     a = ap.parse_args()
+    with ensure_server(a.base_url):
+        return await run(a)
+
+
+async def run(a):
     SHOTS.mkdir(parents=True, exist_ok=True)
     BASELINES.mkdir(parents=True, exist_ok=True)
 
@@ -324,4 +331,5 @@ async def main():
         return 1 if fail else 0
 
 
-sys.exit(asyncio.run(main()))
+if __name__ == '__main__':
+    sys.exit(asyncio.run(main()))

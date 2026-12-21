@@ -27,6 +27,7 @@ tools/licenses.mjs Erzeugt src/assets/LICENSES.md aus assets.json
 tools/audit-assets.py Prüft Manifest, Dateivollständigkeit und LICENSES.md
 tools/artifact-smoke.py Smoke-Test für src/artifact.html (Fehler = rot, Screenshots, kein Pixel-Diff)
 tools/serve.mjs    Lokaler Server ohne Abhängigkeiten (src/ + node_modules, --offline)
+tools/devserver.py Startet serve.mjs für die Tests bei Bedarf (geteilt von shot.py und artifact-smoke.py)
 package.json       Gepinnte JS-Pakete und npm-Skripte; requirements-dev.txt für Python
 ```
 
@@ -68,6 +69,8 @@ npm run licenses                      # LICENSES.md aus assets.json neu erzeugen
 ```
 Port: Server und Tests nutzen `127.0.0.1:$PORT` (Default 8765). Ist der Port belegt, bricht der
 Server mit Hinweis ab; dann `PORT=8766 npm run serve` und `PORT=8766 npm run gate` (bzw. `smoke`).
+`gate`, `gate:baseline` und `smoke` starten den Server selbst, wenn unter der URL keiner läuft
+(`tools/devserver.py`), und beenden ihn danach; ein fremder Dienst auf dem Port wird erkannt und gemeldet.
 `tools/serve.mjs` ersetzt `python3 -m http.server` und den früheren sed-Umweg:
 Es liefert `src/` aus, dazu `/node_modules/`, und schreibt mit `--offline` die jsDelivr-URLs nur in
 der Antwort um. Baselines bleiben stack-spezifisch: Wer Playwright oder Chromium wechselt, erzeugt

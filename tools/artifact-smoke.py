@@ -19,6 +19,8 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright
 
+from devserver import default_base, ensure_server
+
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / 'tools' / 'shots'
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
@@ -70,5 +72,7 @@ async def main(base):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('--base-url', default=os.environ.get('BASE_URL', f"http://127.0.0.1:{os.environ.get('PORT', '8765')}"))
-    sys.exit(asyncio.run(main(ap.parse_args().base_url)))
+    ap.add_argument('--base-url', default=default_base())
+    base = ap.parse_args().base_url
+    with ensure_server(base):
+        sys.exit(asyncio.run(main(base)))
