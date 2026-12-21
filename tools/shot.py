@@ -26,6 +26,7 @@ Modi:
   --live             alte Klick-Sequenz (a.png-d.png), ohne Diff
 """
 import argparse
+import os
 import asyncio
 import base64
 import json
@@ -252,7 +253,7 @@ async def run_live(browser, base):
 
 async def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--base-url', default='http://localhost:8765')
+    ap.add_argument('--base-url', default=os.environ.get('BASE_URL', f"http://127.0.0.1:{os.environ.get('PORT', '8765')}"))
     ap.add_argument('--self-check', action='store_true', help='Noise-Floor messen')
     ap.add_argument('--update-baseline', action='store_true')
     ap.add_argument('--strict', action='store_true')

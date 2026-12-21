@@ -14,6 +14,9 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const SRC = join(ROOT, 'src');
 const MODULES = join(ROOT, 'node_modules');
 const PORT = Number(process.env.PORT || 8765);
+// Fest auf IPv4-Loopback: so meldet ein belegter Port EADDRINUSE, statt still auf IPv6 auszuweichen,
+// während Tests über 127.0.0.1 einen fremden Dienst treffen
+const HOST = '127.0.0.1';
 const OFFLINE = process.argv.includes('--offline') || process.env.OFFLINE === '1';
 const CDN = /https:\/\/cdn\.jsdelivr\.net\/npm\/(three|postprocessing)@[^/]+\//g;
 const TYPES = {
@@ -47,6 +50,13 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Nicht gefunden');
   }
-}).listen(PORT, () => {
-  console.log(`http://localhost:${PORT}/index.html  (artifact.html, kosten.html)${OFFLINE ? '  offline: node_modules' : ''}`);
+}).on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.error(`Port ${PORT} ist belegt (127.0.0.1). Anderen Port wählen: PORT=8766 npm run serve`);
+    console.error(`und dann für die Tests denselben: PORT=8766 npm run gate`);
+    process.exit(1);
+  }
+  throw e;
+}).listen(PORT, HOST, () => {
+  console.log(`http://${HOST}:${PORT}/index.html  (artifact.html, kosten.html)${OFFLINE ? '  offline: node_modules' : ''}`);
 });

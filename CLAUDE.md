@@ -66,6 +66,8 @@ npm run licenses                      # LICENSES.md aus assets.json neu erzeugen
 # state-Feldern; cost:true öffnet die Kosten-Sidebar). shot.py-Presets: ecke, front,
 # nah, oben, nacht, keller, dach, kosten.
 ```
+Port: Server und Tests nutzen `127.0.0.1:$PORT` (Default 8765). Ist der Port belegt, bricht der
+Server mit Hinweis ab; dann `PORT=8766 npm run serve` und `PORT=8766 npm run gate` (bzw. `smoke`).
 `tools/serve.mjs` ersetzt `python3 -m http.server` und das alte `index.local.html` per sed:
 Es liefert `src/` aus, dazu `/node_modules/`, und schreibt mit `--offline` die jsDelivr-URLs nur in
 der Antwort um. Baselines bleiben stack-spezifisch: Wer Playwright oder Chromium wechselt, erzeugt

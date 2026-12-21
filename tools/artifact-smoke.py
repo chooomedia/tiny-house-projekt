@@ -7,12 +7,13 @@ Screenshots nach tools/shots/artifact-*.png. Rot (Exit 1) bei Seiten- oder
 Konsolenfehlern. Kein Pixel-Diff: die Datei ist Referenz, kein Regressionsziel.
 
   cd src && python3 -m http.server 8765
-  python3 tools/artifact-smoke.py [--base-url http://localhost:8765]
+  python3 tools/artifact-smoke.py [--base-url URL]  (Default: http://127.0.0.1:$PORT, PORT=8765)
 
 Offline: three.js lokal installieren und die Importmap umschreiben wie in
 CLAUDE.md beschrieben (index.local.html), hier analog für artifact.html.
 """
 import argparse
+import os
 import asyncio
 import sys
 from pathlib import Path
@@ -70,5 +71,5 @@ async def main(base):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('--base-url', default='http://localhost:8765')
+    ap.add_argument('--base-url', default=os.environ.get('BASE_URL', f"http://127.0.0.1:{os.environ.get('PORT', '8765')}"))
     sys.exit(asyncio.run(main(ap.parse_args().base_url)))
