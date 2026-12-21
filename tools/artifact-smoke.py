@@ -9,8 +9,7 @@ Konsolenfehlern. Kein Pixel-Diff: die Datei ist Referenz, kein Regressionsziel.
   cd src && python3 -m http.server 8765
   python3 tools/artifact-smoke.py [--base-url URL]  (Default: http://127.0.0.1:$PORT, PORT=8765)
 
-Offline: three.js lokal installieren und die Importmap umschreiben wie in
-CLAUDE.md beschrieben (index.local.html), hier analog für artifact.html.
+Offline: npm ci, dann PORT=8765 npm run serve:offline (Importmaps zeigen auf node_modules).
 """
 import argparse
 import os
