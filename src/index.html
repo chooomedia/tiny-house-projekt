@@ -26,7 +26,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d120f;color:#f2f5f1;
 button{font:600 14px Archivo,sans-serif;color:#e7ece6;background:transparent;border:0;border-radius:9px;min-height:44px;min-width:44px;padding:0 13px;cursor:pointer;white-space:nowrap}
 button:hover{background:rgba(255,255,255,.08)}
 button.on{background:var(--acc);color:#06210f}
-button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#0d120f;z-index:9;font-size:17px;transition:opacity .5s}
 #load i{display:block;width:38px;height:38px;margin:0 auto 12px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite}
 .panel{right:12px;bottom:78px;width:min(320px,calc(100% - 24px));background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;display:grid;gap:6px}
@@ -34,7 +34,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 .panel label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px;align-items:center}
 .panel output{font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
 .panel output.warn{color:#f5b041}
-.panel input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+.panel input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:44px}
 .panel .row{display:flex;justify-content:space-between;align-items:center}
 .panel .ck{display:flex;gap:8px}.panel .ck input{width:20px;height:20px;accent-color:var(--acc)}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -46,7 +46,14 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 .crow.link{color:var(--acc);text-decoration:none;font-size:13px}
 .csep{border-top:1px solid rgba(255,255,255,.12);margin:5px 0}
 #cTot{font-size:18px}
-@media (max-width:600px){.bl{display:none}.chip{gap:9px;padding:8px 11px}#cost{right:12px;left:12px;width:auto;bottom:78px;max-height:45vh}}
+/* Mobil (A15): Die Bar bleibt eine Zeile und scrollt horizontal (wrap
+   erzeugte 7 Zeilen und wurde von den Panels verdeckt); die Panels sitzen
+   ueber der Bar und scrollen selbst, damit nichts ausserhalb des
+   Viewports ragt. */
+@media (max-width:600px){.bl{display:none}.chip{gap:9px;padding:8px 11px}
+ .bar{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto}
+ .panel{bottom:66px;max-height:calc(100vh - 140px);overflow-y:auto}
+ #cost{right:12px;left:12px;width:auto;bottom:66px;max-height:45vh}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","postprocessing":"https://cdn.jsdelivr.net/npm/postprocessing@6.39.6/build/index.js"}}</script>
