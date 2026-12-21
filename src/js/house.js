@@ -15,6 +15,11 @@ const W=M.W,L=M.L,BAY=L/4,F=.14;
 // Entscheid F2): die Treppe läuft vom Kellerboden bis unters OG-Dach durch.
 const KEL_T=2.2;
 const house=new THREE.Group();export const dims=new THREE.Group();scene.add(house,dims);
+// Ebenen (A12): Keller, Technik, Leitungen und Entwässerung als eigene Groups.
+// build() fürt sie nach house.clear() wieder ein; applyLevels() steuert
+// Sichtbarkeit und Ghost-Material. Leitungen bekommen in Schritt 17 ihre
+// farbcodierten Rohre, die Ebene bleibt bis dahin leer.
+export const layers={cellar:new THREE.Group(),tech:new THREE.Group(),pipes:new THREE.Group(),drain:new THREE.Group()};
 export const lamps={list:[]};
 // LED-Kanten-Leisten: Sichtbarkeit schaltet applyLight in ui.js (bei Tag aus,
 // damit der Tag-Strahl keine dunklen Boxen an der Fassade zeigt).
@@ -111,6 +116,9 @@ function sailMesh(p1,p2,p3){
 const area=r=>(r[2]-r[0])*(r[3]-r[1]);
 export function build(){
  house.traverse(o=>o.geometry?.dispose());house.clear();house.position.set(0,0,0);lamps.list=[];leds.list=[];
+ // Die Level-Groups überleben den Clear nur als Referenzen; Kinder und
+ // Anhängung werden frisch aufgebaut.
+ for(const k in layers){layers[k].clear();house.add(layers[k])}
  const H=P.h,lay=state.layout,mods=[],R=P.stair/2,top=lay==='bridge';
  const sx=.2+R,sz=1.35+R,hole={r:R+.06};
  let info='';
@@ -157,8 +165,8 @@ export function build(){
    const rA=[W,0,L,W],rB=[0,Math.max(3,z0+L),W,10],onA=area(rA)>=area(rB),y=H;
    // Balkonablauf-Platte 3 mm über Belag (A16/Schritt 5), sonst Oberkante
    // koplanar zum Balkon-Deck (Z-Fight).
-   if(onA){house.add(boxB(4,.06,3,mat.deck,W+2,y+.03,1.5,'u',10));house.add(box(.3,.012,.3,mat.steel,W+3.6,y+.057,.35,false));const yy=y+.06;house.add(railing(W,.01,L-.01,.01,yy),railing(L-.01,0,L-.01,W,yy),railing(L,W-.01,W,W-.01,yy));C.door={a:BAY*(P.kr-1),b:BAY*P.kr}}
-   else{const d=rB[3]-rB[1];house.add(boxB(W,.06,d,mat.deck,W/2,y+.03,rB[1]+d/2,'u',10));house.add(box(.3,.012,.3,mat.steel,.4,y+.057,rB[3]-.35,false));const yy=y+.06;house.add(railing(.01,rB[1],.01,10,yy),railing(0,9.99,W,9.99,yy),railing(W-.01,10,W-.01,rB[1],yy));C.door={end:1,a:W/2-.6,b:W/2+.6}}
+   if(onA){house.add(boxB(4,.06,3,mat.deck,W+2,y+.03,1.5,'u',10));layers.drain.add(box(.3,.012,.3,mat.steel,W+3.6,y+.057,.35,false));const yy=y+.06;house.add(railing(W,.01,L-.01,.01,yy),railing(L-.01,0,L-.01,W,yy),railing(L,W-.01,W,W-.01,yy));C.door={a:BAY*(P.kr-1),b:BAY*P.kr}}
+   else{const d=rB[3]-rB[1];house.add(boxB(W,.06,d,mat.deck,W/2,y+.03,rB[1]+d/2,'u',10));layers.drain.add(box(.3,.012,.3,mat.steel,.4,y+.057,rB[3]-.35,false));const yy=y+.06;house.add(railing(.01,rB[1],.01,10,yy),railing(0,9.99,W,9.99,yy),railing(W-.01,10,W-.01,rB[1],yy));C.door={end:1,a:W/2-.6,b:W/2+.6}}
    // Dachterrasse-Geländer (A8): Glasgeländer P.rail (Default 1.00 m, SIA 358)
    // um die ganze C-Dachfläche auf Belagshöhe der begehbaren Decks.
    {const yy=2*H+.06,z1=z0+L;
@@ -191,11 +199,11 @@ export function build(){
  // Belagshöhe (Drainfix-Prinzip); Balkonabläufe flush (siehe Balcony-Branches).
  // Attikaablauf-Platte 3 mm über Oberkante (A16/Schritt 5): bündig würde die
  // Plattenoberkante mit der Dachoberkante fluchten und flimmern (Z-Fight).
- const drainAt=(x,y,z)=>{house.add(box(.3,.012,.3,mat.steel,x,y-.003,z,false));const r=mesh(new THREE.CylinderGeometry(.0945,.0945,.035,20),mat.steel);r.position.set(x+.42,y+.0175,z);house.add(r)};
+ const drainAt=(x,y,z)=>{layers.drain.add(box(.3,.012,.3,mat.steel,x,y-.003,z,false));const r=mesh(new THREE.CylinderGeometry(.0945,.0945,.035,20),mat.steel);r.position.set(x+.42,y+.0175,z);layers.drain.add(r)};
  drainAt(6.3,H,2.6);
  // Terrassenrinne 3 mm über Belagshöhe (A16/Schritt 5): als Schlitz bündig
  // wäre die Oberkante koplanar zum Deck (Z-Fight); 3 mm Lesart als Rinnenkasten.
- if(lay!=='one'){drainAt(.5,H,9.5);house.add(box(3.9,.02,.04,mat.frame,5,.243,9.96,false))}
+ if(lay!=='one'){drainAt(.5,H,9.5);layers.drain.add(box(3.9,.02,.04,mat.frame,5,.243,9.96,false))}
  // Attikaablauf des C-Dachs auf Belagshöhe der Dachterrasse (A8).
  if(top)drainAt(2.3,2*H+.06,3-BAY*P.kr+6.5);
  // Zentrierung und Masslinien über die Gebäudemasse (A14): der Technikkeller ist
@@ -214,16 +222,16 @@ export function build(){
  // nicht durch den Boden scheinen.
  {
   const rr=P.kel/2;
-  const tub=mesh(new THREE.CylinderGeometry(rr,rr,KEL_T,48,1,true),mat.concrete);tub.position.set(sx,-KEL_T/2,sz);house.add(tub);
-  const floor=mesh(new THREE.CylinderGeometry(rr,rr,.06,48),mat.concrete);floor.position.set(sx,-KEL_T-.03,sz);house.add(floor);
+  const tub=mesh(new THREE.CylinderGeometry(rr,rr,KEL_T,48,1,true),mat.concrete);tub.position.set(sx,-KEL_T/2,sz);layers.cellar.add(tub);
+  const floor=mesh(new THREE.CylinderGeometry(rr,rr,.06,48),mat.concrete);floor.position.set(sx,-KEL_T-.03,sz);layers.cellar.add(floor);
   // Haustechnik als Volumen (haustechnik.md): das Victron-Maß 48/5000
   // (444x328x240 mm, 30 kg) ist belegt; alle übrigen Quader sind Annahmen
   // ohne Herstellermaß und tragen im Beleg den Vermerk "Annahme".
-  const vic=box(.444,.24,.328,mat.plant,sx-.45,-KEL_T+.12,sz-.35);house.add(vic);
-  const tank=box(.3,.8,.3,mat.plant,sx+.55,-KEL_T+.4,sz-.45);house.add(tank);
-  const batt=box(.5,.6,.4,mat.plant,sx+.5,-KEL_T+.3,sz+.5);house.add(batt);
-  const water=box(.4,.7,.3,mat.plant,sx-.55,-KEL_T+.35,sz+.45);house.add(water);
-  const dist=box(.4,.5,.15,mat.plant,sx,-KEL_T+.25,sz+.65);house.add(dist);
+  const vic=box(.444,.24,.328,mat.plant,sx-.45,-KEL_T+.12,sz-.35);layers.tech.add(vic);
+  const tank=box(.3,.8,.3,mat.plant,sx+.55,-KEL_T+.4,sz-.45);layers.tech.add(tank);
+  const batt=box(.5,.6,.4,mat.plant,sx+.5,-KEL_T+.3,sz+.5);layers.tech.add(batt);
+  const water=box(.4,.7,.3,mat.plant,sx-.55,-KEL_T+.35,sz+.45);layers.tech.add(water);
+  const dist=box(.4,.5,.15,mat.plant,sx,-KEL_T+.25,sz+.65);layers.tech.add(dist);
   // Lüftung über die Fassade (A9): schmaler Schlitz in der geschlossenen
   // Sanitär-Längsseite statt freistehendem Rohr; 2 cm vor der Wandfläche,
   // damit er als aufgesetztes Gitter lesbar ist (versenkt wäre er unsichtbar).
@@ -231,6 +239,7 @@ export function build(){
  }
  const pers=mesh(new THREE.CapsuleGeometry(.22,1.36,4,10),mat.person);pers.position.set(L+1.6,.9,-.9);house.add(pers);
  buildDims(bb);
+ applyLevels();
  const mt=metrics(P,state);
  $('mods').textContent=mt.mods+(mt.mods>1?' Module':' Modul');$('area').textContent=mt.area+' m²';
  $('note').textContent=mt.module+info;
@@ -244,5 +253,16 @@ function buildDims(bb){
  seg(V3(max.x+o,y,min.z),V3(max.x+o,y,max.z),m(max.z-min.z));
  seg(V3(min.x-o,0,min.z),V3(min.x-o,max.y,min.z),m(max.y));
  dims.visible=state.dims;
+}
+// Ebenen (A12): Toggles blenden Keller/Technik/Entwässerung ein oder aus.
+// Die unterirdischen Ebenen erscheinen als Ghost (X-Ray über Boden und Haus,
+// depthTest:false wie mat.line), damit sie auch von aussen sichtbar sind;
+// die Entwässerung ist Building Fabric und bleibt materialgetreu sichtbar.
+// build() ruft applyLevels() am Ende auf; der UI-Toggle ruft es direkt,
+// ein Rebuild ist nicht nötig.
+export function applyLevels(){
+ for(const k in layers){const g=layers[k],on=!!state.levels[k];g.visible=on;
+  const gm=k==='cellar'?mat.ghost:k==='tech'?mat.plantX:null;
+  if(gm)g.traverse(o=>{if(o.isMesh){o.userData.m0??=o.material;o.material=gm}})}
 }
 export function updateRefl(){house.visible=false;dims.visible=false;cubeCam.position.set(0,2,0);cubeCam.update(renderer,scene);house.visible=true;dims.visible=state.dims}

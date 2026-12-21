@@ -57,6 +57,11 @@ export const mat={
  // Anlagenteile als Volumen in Anlagen-Grau (docs/research/haustechnik.md).
  concrete:new THREE.MeshStandardMaterial({color:0x9a9d9f,roughness:.95,side:THREE.DoubleSide}),
  plant:new THREE.MeshStandardMaterial({color:0x5f7482,roughness:.55,metalness:.2}),
+ // Ebenen-System (A12): Ghost-Materialien für unterirdische Ebenen - X-Ray über
+ // Boden und Haus (depthTest:false wie mat.line), damit die Toggles auch von
+ // aussen etwas zeigen; Keller-Wanne blass, Anlagenteile farbig.
+ ghost:new THREE.MeshStandardMaterial({color:0xaebfc9,transparent:true,opacity:.18,depthWrite:false,depthTest:false}),
+ plantX:new THREE.MeshStandardMaterial({color:0x5f7482,transparent:true,opacity:.55,depthWrite:false,depthTest:false}),
  tread:new THREE.MeshStandardMaterial({color:0xb98a5a,roughness:.6}),
  floorX:new THREE.MeshStandardMaterial({map:tOakX,roughness:.55}),
  sail:new THREE.MeshStandardMaterial({color:0xece6da,roughness:.95,side:THREE.DoubleSide}),

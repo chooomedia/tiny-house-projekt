@@ -6,7 +6,7 @@ import {$,QS,TEST,LAYOUTS,DEF,P,VIEWS,state,reduce,LED_PRESETS} from './state.js
 import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmrem,env,sun,QUAL} from './scene.js';
 import {mat,applyGlass} from './materials.js';
 import {assetsSettled,hdri,hdriEve} from './assets.js';
-import {build,updateRefl,lamps,leds,dims} from './house.js';
+import {build,updateRefl,applyLevels,lamps,leds,dims} from './house.js';
 
 // Kamera
 let tw=null;
@@ -77,8 +77,12 @@ function applyLight(){
 function sync(){
  $('lay').querySelectorAll('button').forEach(b=>{const on=b.dataset.l===state.layout;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  for(const [id,k] of[['bEve','eve'],['bNight','night'],['bMir','mirror'],['bDim','dims'],['bAuto','auto']]){$(id).classList.toggle('on',state[k]);$(id).setAttribute('aria-pressed',state[k])}
+ $('lev').querySelectorAll('button').forEach(b=>{const on=!!state.levels[b.dataset.k];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  controls.autoRotate=state.auto;dims.visible=state.dims;
 }
+// Ebenen (A12): Toggles ohne Rebuild - applyLevels() schaltet Sichtbarkeit
+// und Ghost-Material direkt um.
+$('lev').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;state.levels[k]=!state.levels[k];applyLevels();sync();dirty=true});
 $('lay').addEventListener('click',e=>{const l=e.target.closest('button')?.dataset.l;if(!l||l===state.layout)return;state.layout=l;build();applyLight();sync();syncPar()});
 $('views').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v)go(v)});
 $('bEve').onclick=()=>{state.eve=!state.eve;if(state.eve)state.night=false;applyLight();sync()};
@@ -121,6 +125,8 @@ function start(d){
    window.__orbit=deg=>{const t=controls.target,o=camera.position.clone().sub(t),a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);camera.position.set(t.x+o.x*c+o.z*s,camera.position.y,t.z-o.x*s+o.z*c);camera.lookAt(t);controls.update()};
    // Freie Kamera/Ziel für Zusatz-Ansichten (Screenshots, kuenftige Test-Presets).
    window.__cam=camera;window.__ctrl=controls;
+   // Szenen-Referenz fuer Debug-/Zusatztests (Level-Zaehlen, Geometrie-Checks).
+   window.__scene=scene;
    window.__render=()=>{renderNow();labels.render(scene,camera)};
    window.__info=()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
    window.__ok=1;window.__ready=true})();
