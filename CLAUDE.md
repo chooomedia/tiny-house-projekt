@@ -36,10 +36,14 @@ Python 3.13 (`.python-version`), `three` 0.169.0 und `postprocessing` 6.39.6
 (`package.json` + `package-lock.json`), Playwright 1.63.0 mit Chromium 158 (`requirements-dev.txt`).
 Einmalig nach dem Klonen oder nach einem Versionswechsel:
 ```bash
+nvm install && nvm use                # Node aus .nvmrc (22)
 npm ci                                # three + postprocessing exakt nach Lockfile
-npm run setup:py                      # Playwright 1.63.0 + passendes Chromium
+npm run setup:py                      # Python-venv .venv mit Playwright 1.63.0 + passendem Chromium
+npm run check:stack                   # muss "playwright 1.63.0" und Node v22 zeigen
 npm run gate:baseline                 # Baselines für diesen Stack neu (eigener Commit)
 ```
+Python-Werkzeuge laufen immer aus `.venv` (Homebrew-Python verbietet globale pip-Installationen,
+PEP 668). Die npm-Skripte rufen `.venv/bin/python` direkt auf, ein `activate` ist nicht nötig.
 Alltag:
 ```bash
 npm run serve                         # http://localhost:8765/index.html (auch artifact.html, kosten.html)
@@ -51,7 +55,7 @@ npm run gate:self-check               # Noise-Floor messen (jedes Preset zweimal
 npm run smoke                         # Smoke-Test für src/artifact.html
 npm run audit                         # Manifest, Dateivollständigkeit, LICENSES.md-Konsistenz
 npm run licenses                      # LICENSES.md aus assets.json neu erzeugen
-python3 tools/shot.py --live          # alte Klick-Sequenz a.png-d.png für den Augenschein
+.venv/bin/python tools/shot.py --live # alte Klick-Sequenz a.png-d.png für den Augenschein
 # Testmodus der Seite: index.html?test=1&view=ecke|front|nah|oben|keller|dach rendert
 # genau einen Frame nach allen Assets und Fonts und setzt window.__ready.
 # Test-Presets mit Zustand: index.html?test=1&view=ecke&s={"night":true} (JSON mit

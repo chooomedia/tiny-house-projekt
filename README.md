@@ -7,8 +7,10 @@ Projektkontext, Architektur und Arbeitsweise: [CLAUDE.md](CLAUDE.md). Aktueller 
 Voraussetzungen: Node 22, Python 3.13.
 
 ```bash
+nvm install && nvm use  # Node 22 aus .nvmrc
 npm ci
-npm run setup:py        # Playwright 1.63.0 + Chromium für die Tests
+npm run setup:py        # .venv mit Playwright 1.63.0 + Chromium für die Tests
+npm run check:stack     # zeigt Playwright- und Node-Version
 npm run serve           # http://localhost:8765/index.html
 ```
 
