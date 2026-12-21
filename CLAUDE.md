@@ -13,12 +13,12 @@ Interaktiver 3D-Konfigurator für ein modulares Tiny House (3 Module à 7 × 3 m
 ## Struktur
 ```
 src/index.html     3D-Konfigurator-Shell: Markup, Styles, Importmap, Bootstrap
-src/js/            ES-Module ohne Build-Pipeline: state, scene, materials, forest, assets, house, ui, metrics, costs
+src/js/            ES-Module ohne Build-Pipeline: state, scene, materials, forest, assets, site, house, metrics, costs,
+                   sidebar, plan, ui; reine Module finance, sun, geoadmin, score, planexport; Modal planung
 src/kosten.html    Kostenrechner, Standort-Check, Vorgangsmodell (Vanilla JS)
-src/planung.html   Demo-Seite Planungs-Modal (Phase 5): src/js/planung.js, Finanzierung + Grundstück
-src/artifact.html  Referenz-Build aus claude.ai (Single File, Phase-4-Ziel); nicht ändern, nach Phase 4 löschen
-docs/PHASE-4.md    Inventar Artifact-Stand, Unterschiede, Übernahme-Plan in 15 Schritten
-docs/PHASE-5.md    Planungswerkzeuge, Projekt-Score, Kredit-/Grundstücks-Modal (nach Phase 4)
+src/planung.html   Testseite des Planungs-Modals (im 3D-Konfigurator über Planung-Tab geöffnet)
+docs/PHASE-4.md    Übernahme des claude.ai-Stands in die Module (abgeschlossen 2026-12-21)
+docs/PHASE-5.md    Planungswerkzeuge, Projekt-Score, Kredit-/Grundstücks-Modal, offene Entscheide
 tests/             Unit-Tests (node --test) für reine Module: finance, sun, geoadmin, score, planexport
 src/assets/        CC0-Assets (HDRI, PBR-Texturen); Lizenzmanifest assets.json, LICENSES.md daraus erzeugt
 docs/grundriss-plan.jpg   Originalplan Modul 7000 × 3000 mm (Ceiling Lighting Layout)
@@ -28,10 +28,10 @@ tools/shot.py      Visuelles Regressions-Gate: Testmodus-Presets, Pixel-Diff geg
 tools/baselines/   Referenz-Screenshots, stack-spezifisch; neu erzeugen mit --update-baseline
 tools/licenses.mjs Erzeugt src/assets/LICENSES.md aus assets.json
 tools/audit-assets.py Prüft Manifest, Dateivollständigkeit und LICENSES.md
-tools/artifact-smoke.py Smoke-Test für src/artifact.html (Fehler = rot, Screenshots, kein Pixel-Diff)
+tools/ui-smoke.py  Smoke-Test der Oberfläche (Render-Schleife, Tabs, Layouts, Licht; Fehler = rot)
 tools/planung-smoke.py  Smoke-Test Planungs-Modal (geo.admin gemockt, offline)
 tools/serve.mjs    Lokaler Server ohne Abhängigkeiten (src/ + node_modules, --offline)
-tools/devserver.py Startet serve.mjs für die Tests bei Bedarf (geteilt von shot.py und artifact-smoke.py)
+tools/devserver.py Startet serve.mjs für die Tests bei Bedarf (geteilt von shot.py, ui-smoke.py und planung-smoke.py)
 package.json       Gepinnte JS-Pakete und npm-Skripte; requirements-dev.txt für Python
 ```
 
@@ -55,13 +55,13 @@ Python-Werkzeuge laufen immer aus `.venv` (Homebrew-Python verbietet globale pip
 PEP 668). Die npm-Skripte rufen `.venv/bin/python` direkt auf, ein `activate` ist nicht nötig.
 Alltag:
 ```bash
-npm run serve                         # http://localhost:8765/index.html (auch artifact.html, kosten.html)
+npm run serve                         # http://localhost:8765/index.html (auch kosten.html, planung.html)
 npm run serve:offline                 # dasselbe, Importmaps zeigen auf node_modules statt jsDelivr
-npm run gate                          # Gate: 8 Presets im Testmodus, Pixel-Diff gegen Baselines
+npm run gate                          # Gate: 9 Presets im Testmodus, Pixel-Diff gegen Baselines
                                       # (HUD-Text über .hud/.dim-Maske gejoint, 3D bleibt strict);
                                       # Konsolen- oder Seitenfehler und jede Pixel-Differenz = rot
 npm run gate:self-check               # Noise-Floor messen (jedes Preset zweimal rendern)
-npm run smoke                         # Smoke-Test für src/artifact.html
+npm run smoke                         # Smoke-Test der Oberfläche von index.html
 npm run smoke:planung                 # Planungs-Modal: Finanzwerte, Tabs, Suche, Zonen-Ampel, Esc/Fokus
 npm test                              # Unit-Tests der reinen Module (ohne Browser, ohne Netzwerk)
 npm run audit                         # Manifest, Dateivollständigkeit, LICENSES.md-Konsistenz
@@ -71,7 +71,7 @@ npm run licenses                      # LICENSES.md aus assets.json neu erzeugen
 # genau einen Frame nach allen Assets und Fonts und setzt window.__ready.
 # Test-Presets mit Zustand: index.html?test=1&view=ecke&s={"night":true} (JSON mit
 # state-Feldern; cost:true öffnet die Kosten-Sidebar). shot.py-Presets: ecke, front,
-# nah, oben, nacht, keller, dach, kosten.
+# nah, oben, nacht, keller, dach, kosten, planung.
 ```
 Port: Server und Tests nutzen `127.0.0.1:$PORT` (Default 8765). Ist der Port belegt, bricht der
 Server mit Hinweis ab; dann `PORT=8766 npm run serve` und `PORT=8766 npm run gate` (bzw. `smoke`).
@@ -83,10 +83,11 @@ der Antwort um. Baselines bleiben stack-spezifisch: Wer Playwright oder Chromium
 sie neu.
 
 ## 3D-Konfigurator: Architektur (src/js/, Shell src/index.html)
-- Modulgraph ohne Kreise: `state` ← `scene` ← `materials` ← `forest` ← `assets`, `house` ← `ui`; `index.html` importiert nur `ui` und `state` für die hot-Verdrahtung. Zurückgebundene RenderTargets laufen über Holder-Objekte (`env.rt`, `hdri.rt`, `hdriEve.rt`, `lamps.list`, `leds.list`), importierte `let` wären von aussen nicht ersetzbar. `applyLight()` liegt in `ui.js` - jeder andere Platz erzeugte einen Zyklus.
+- Modulgraph ohne Kreise: `state` ← `scene` ← `materials` ← `forest` ← `assets`, `site` ← `house` ← `ui`; `ui` importiert `sidebar` und `plan` (`plan` ← `sidebar`) und reicht Szenen-Aufrufe über ein `app`-Objekt hinein (keine Rückimporte); `index.html` importiert nur `ui` und `state` für die hot-Verdrahtung. Zurückgebundene RenderTargets laufen über Holder-Objekte (`env.rt`, `hdri.rt`, `hdriEve.rt`, `lamps.list`, `leds.list`), importierte `let` wären von aussen nicht ersetzbar. `applyLight()` liegt in `ui.js` - jeder andere Platz erzeugte einen Zyklus.
 - Datenmodell (Phase 3): `src/js/metrics.js` berechnet analytisch aus `P`/`state` die Mengen (Module, Grundfläche, Glas, Dielen, Geländer, Kellervolumen) - einzige Quelle für UI-Texte und Kosten-Sidebar. `src/js/costs.js` ist die aus kosten.html extrahierte Kostenlogik (`F`, `D`, `calc()`, `chf()`); kosten.html und die Sidebar importieren dasselbe Modul, keine doppelte Quelle.
 - Ebenen-System (A12): `layers={cellar,tech,pipes,drain}` in `house.js`, je eine Group; `state.levels` schaltet per Toggle (Button-Gruppe "Ebenen"). Unterirdische Ebenen erscheinen als Ghost (`mat.ghost`, `mat.plantX`, `depthTest:false` wie `mat.line`, X-Ray über Boden und Haus); die Entwässerung ist Building Fabric und bleibt materialgetreu sichtbar. `applyLevels()` läuft bei build() und direkt beim Toggle.
-- Kosten-Sidebar (A13): einklappbar rechts (`#cost`), mobil Bottom-Sheet; Gruppen und Total aus `costs.js` über die Default-Werte, Mengen aus `metrics.js`, Split Belegt/Annahmen. Hover auf "Wasser und Abwasser"/"Strom (Insel)" blendet die Anlagenebene (Brunnen, Leitungen, PV) ein. Detail-Rechner bleibt kosten.html (Link).
+- Seitenleiste (Phase 4, `sidebar.js`): rechts, mobil Bottom-Sheet; Kopf mit editierbarem Namen (`th3d-name`), JSON-Export/-Import (Format `tiny-house-3d-konfiguration` v1, auch alte claude.ai-Exporte), Flächenübersicht aus `quantities()`; Tabs Ansicht / Gebäude / Kosten / Planung. Kosten: `calc3D(CV,q)` in `costs.js` (Defaults `D3D` = `D` aus kosten.html plus Bauteile des Konfigurators), Werte editierbar, Hover blendet die zugehörige Ebene ein. Datei-Downloads: `claude.use('downloads')` in claude.ai, sonst Blob-Link.
+- Planung-Tab (`plan.js`): Score, Missionen, Abzeichen, Sonnenstudie (`sun.js`, Standort Greppen als Beispiel, Nordrichtung als Annahme; steuert `applyLight`), Energie (Kostenwert kWp × 950 kWh/kWp BFE), Bewilligungs-Check (`score.js`), Varianten, Bauherren-Reise (Schritte aus kosten.html), Exporte (`planexport.js`: PNG, PDF, SVG, DXF als ZIP, CSV), Begehung mit Infopunkten; Knopf öffnet das Planungs-Modal (`planung.js`, Finanzierung + Grundstück, Blur-Backdrop) über der Szene. Zustand in `state.plan`, `localStorage` `th3d-plan`.
 - Three.js **0.169.0** per Importmap von jsDelivr (`three`, `three/addons/`). Addons: OrbitControls, Sky, CSS2DRenderer, CSS2DObject, BufferGeometryUtils, RGBELoader; zusätzlich `postprocessing` (6.39.6, Peer-Range zu three 0.169 belegt) für Bloom.
 - Lichtzustände Tag/Abend/Nacht in `applyLight()`: Nacht ohne HDRI-Wechsel - Abend-HDRI (`hdriEve`) stark gedimmt nur als Reflexions-Environment, dunkler Himmel (Sky-Sonnenstand unter Horizon), kühles Mondlicht als DirectionalLight, dichter Fog, Innenlicht als Hauptlicht (Werte als Annahmen kommentiert). LED-Kanten (`mat.led`, `leds.list`) und Bloom (EffectComposer + UnrealBloomPass, lazy gebaut) wirken nur bei Abend/Nacht; Tag rendert direkt ohne Composer, ein Import-Fehlschlag fällt auf direktes Rendern zurück.
 - LED-Steuerung (A11): `state.led={preset,color,int}` (Presets warm/neutral/kalt/gruen, freier Farbwähler, Helligkeit 0.2-1.5); `mat.led.emissive` folgt dem Zustand. LED an allen Kanten: Dachfries, Geländer-Oberkanten, Aufbau-Ring, Treppenauge.
@@ -105,12 +106,13 @@ sie neu.
 - Modul C (OG, `lv:1`): rotiert, x 0..3, `z0 = 3 - BAY*P.kr`. `kr` nur 2 oder 3, damit Glaslinien von B und C fluchten (Auskragung 0.50 m oder 2.25 m).
 - Sanitär: Ecke von A (x 0.14..2.86, z 0.14..1.30); die Längsseite ist geschlossen (Lärche, `solid`), davor kein Milchglas mehr (A5).
 - Spindeltreppe: Zentrum `sx=.2+R`, `sz=1.35+R`, Öffnung in A-Dach (`holeR`), C-Boden (`holeF`) und C-Dach (`holeR`), Umrechnung mit `toLocal()`; läuft durchgehend vom Kellerboden (-`KEL_T`) bis zur Aufbau-Schwelle (2H + `P.auf`), eine Spindel (A7).
-- Keller (A9, `docs/research/keller.md` + `haustechnik.md`): runder Technikkeller unter Treppe/Sanitär, Ø `P.kel` (Regler 2.2-3.4, Annahme), lichte Tiefe `KEL_T=2.2` m (Annahme, F2); keine Luke, kein Aussenzug; Lüftung als Schlitz in der Sanitär-Längsseite; Haustechnik als Volumen (Victron 444×328×240 belegt, Rest Annahme) in `layers.tech`; nur im Brücken-Layout.
+- Keller (Phase 4): kreisrund, Zentrum fest `KEL` (1.6, 3.55) nach Nutzer-Skizze, Ø `P.kel` (Default 13, Regler 8-16, Annahme), Boden `KEL_YF=-2.85`, Decke `KEL_YC=-.30` (Annahme); Mastering-Studio (`site.js` `studio()`) mit Haustechnik-Nische hinter Milchglas (Victron 444×328×240 belegt, Rest Annahme, `layers.tech`); Keller-Ebene an macht Boden und Terrassenbelag durchscheinend; nur im Brücken-Layout. `terrace(P)` in `metrics.js` liefert Kreisteil und Bodenfenster für Geometrie und Mengen.
 - Erschliessung (A12): Brunnen, Kleinkläranlage, PV und farbcodierte Rohrtrassen (Wasser/Abwasser/Strom) in `layers.pipes`; alle Masse als Annahme gekennzeichnet, Brunnen bewilligungspflichtig (`RECHERCHE.md:10`).
-- Aufbau auf dem C-Dach: Glassylinder um den Spindeldurchbruch (r = Treppen-R + 0.07 Wandaufbau, Annahme), lichte Höhe `P.auf` (ANNAHME), Glas im Façaden-Modus, gebogene Schiebetür, flacher Deckel mit Ablauf.
-- Terrasse: x 3..7, z 3..10, bündig mit Modulkanten.
-- Balkon: grössere freie Dachfläche (A-Rest x 3..7/z 0..3 oder B-Rest), Glasgeländer `P.rail`, Schiebetür in C (`door`) automatisch zur Balkonseite.
-- Sonnensegel (A2): Ecke C-Dach (x=3, y=2H, z=z0+7), Deckanker Terrassenecke und Balkonboden 1. OG - OHNE Masten, nur Anker-Hardware. Konkave Kanten + Durchhang `P.sag`.
+- Aufbau auf dem C-Dach: Glaszylinder um den Spindeldurchbruch (r = Treppen-R + 0.07, Annahme), lichte Höhe `P.auf` (ANNAHME), eigene Spiegelkamera `cubeCam2` (`mat.glassCyl`), gebogene Schiebetür zum Treppenaustritt (Richtung -z), flacher Deckel mit Ablauf.
+- Terrasse: Brücke = Kreisteil des Kellerkreises (x ≥ 0, z ≥ 0) mit drei Bodenfenstern; L = Rechteck x 3..7, z 3..10.
+- Gelände (`site.js`): Kiesweg entlang `PATH` mit Waldschneise (`forest.js`), Kiesplatz x 0..7/z -6.8..0, autonomes E-Fahrzeug (markenneutral), Ladestation, Teich mit Wasserfall. Türen: Eingangstür im Goldenen Schnitt der Sanitär-Lärchenwand, Hebe-Schiebetüren A/B, ein Griff für alle Aussentüren. Glasboden im auskragenden Teil von C.
+- Balkon: fest auf Modul A (x 3..7/z 0..3), Glasgeländer `P.rail`, Schiebetür in C (`door`) zur Balkonseite.
+- Sonnensegel (A2, ohne Masten): drei Gebäudeanker C-Dachkante (x=3, y=2H, z=z0+7), Dachecke B (3, H, 10), Balkonecke A (7, H, 3). Konkave Kanten + Durchhang `P.sag`.
 
 ### Wichtige Funktionen
 | Funktion | Zweck |
@@ -129,11 +131,11 @@ sie neu.
 ### Parameter (`DEF` / `P`, Regler im Panel "Parameter")
 | Key | Default | Bereich | Hinweis |
 |---|---|---|---|
-| `h` | 2.90 | 2.60-4.00 | Modulhöhe ist ANNAHME, im Plan nicht angegeben; bis 4.00 m skaliert (A6) |
-| `kr` | 2 | 2/3 | Auskragung OG 0.50 / 2.25 m |
+| `rh` | 2.35 | 2.05-4.00 | lichte Raumhöhe; Modulhöhe = `rh` + `SLAB` 0.55 (ANNAHME) |
+| `kr` | 3 | 2/3 | Auskragung OG 0.50 / 2.25 m (Auto steht darunter) |
 | `stair` | 1.80 | 1.40-2.00 | < 1.80 wird orange markiert |
 | `auf` | 2.00 | 1.80-2.40 | Aufbauhöhe über dem OG-Dach (lichte Durchgangshöhe, ANNAHME) |
-| `kel` | 2.60 | 2.2-3.4 | Keller-Ø Technikkeller (aus dem Inhalt abgeleitet, ANNAHME; Regler, Schacht unter Grund) |
+| `kel` | 13 | 8-16 | Keller-Ø mit Studio (ANNAHME, Zentrum fest) |
 | `rail` | 1.00 | 0.90-1.10 | SIA 358: mind. 1.00 m ab 1 m Absturzhöhe |
 | `sail` | true | | Sonnensegel an/aus |
 | `sag` | 0.25 | 0-0.5 | Durchhang Segelmitte |
@@ -147,11 +149,11 @@ State + Parameter werden über `window.claude.hot.snapshot` gesichert (nur in cl
 2. Keller: "weisse Wanne" bleibt Option (Bauingenieur bestätigen, `docs/research/keller.md`); Keller-Ø und -Tiefe sind Annahmen (F2: 2.2 m licht).
 3. Reale Modulhöhe und Herstellerdaten (Statik, Dämmung, Elektro); Pfostenraster als eigener Parameter (F5) erst mit Herstellerdaten.
 
-## Phase 4 (aktuell)
-Den Stand aus `src/artifact.html` in die Modulstruktur übernehmen: Plan, Entscheide und Reihenfolge in `docs/PHASE-4.md`. Bei Widerspruch zwischen dieser Datei (Phase-3-Beschreibung) und `docs/PHASE-4.md` Abschnitt 2 gilt PHASE-4.md.
+## Phase 4 (abgeschlossen 2026-12-21)
+Der claude.ai-Stand ist in den Modulen; `src/artifact.html` ist gelöscht. Bewusste Abweichungen zum claude.ai-Artifact: Segel ohne Masten, LED-Modell `state.led`, Ebenen-Namen `cellar/tech/pipes/drain`, PV als Freifeld, PBR-Texturen, Kellertiefe 2.55 m. Baselines nach diesem Stand auf der Referenz-Maschine neu erzeugen (`npm run gate:baseline`, eigener Commit).
 
-## Phase 5 (danach)
-Plan, offene Entscheide E1-E6 und Schritte in `docs/PHASE-5.md`. Die reinen Module `finance.js`, `sun.js`, `geoadmin.js`, `score.js` und `planexport.js` sind fertig und getestet; der Planung-Tab läuft im Artifact (`src/artifact.html`, Phase-4-Schritt 15); `planung.js` (Modal, Schritte 1-3) läuft auf `src/planung.html`, Einbindung in `index.html` nach Phase 4. Netzwerkzugriffe in Tests immer über injiziertes `fetchImpl`.
+## Phase 5 (aktuell)
+Plan, offene Entscheide E1-E6 und Schritte in `docs/PHASE-5.md`. Umgesetzt und eingebunden: Planung-Tab und Planungs-Modal. Offen: Bankangebot (key4, n8n-Proxy), Monatswerte für die Energiebilanz, Deutschland im Grundstücks-Finder. Netzwerkzugriffe in Tests immer über injiziertes `fetchImpl`.
 
 ## Backlog (Vorschlag, priorisiert)
 1. Fotorealismus lokal: HDRI + PBR-Texturen erledigt (Poly Haven, CC0, `src/assets/`, Fallback prozedural). Offen: glTF-Bäume statt Primitive - dafür braucht es eine geprüfte CC0-.glb-Quelle oder Blender für den Export.

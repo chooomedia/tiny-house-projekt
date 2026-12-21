@@ -14,5 +14,5 @@ npm run check:stack     # zeigt Playwright- und Node-Version
 npm run serve           # http://localhost:8765/index.html
 ```
 
-Tests: `npm run gate` (Bildvergleich, 8 Ansichten) und `npm run smoke` (Referenz-Build `src/artifact.html`).
+Tests: `npm run gate` (Bildvergleich, 9 Ansichten), `npm run smoke` (Oberfläche), `npm run smoke:planung` (Modal) und `npm test` (reine Module).
 Nach einem Wechsel von Playwright oder Chromium einmal `npm run gate:baseline` und das Ergebnis committen.

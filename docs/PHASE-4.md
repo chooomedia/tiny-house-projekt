@@ -1,5 +1,8 @@
 # Phase 4 - Artifact-Stand in die Modulstruktur übernehmen
 
+**Abgeschlossen am 2026-12-21.** Schritte 6-16 in den Commits `237fe6e` bis zum Entfernen
+der Referenz. Abweichungen und Stand: CLAUDE.md, Abschnitt "Phase 4".
+
 Stand 2026-12-21. Grundlage: `src/artifact.html` (Single-File-Build aus claude.ai,
 in den Sessions vom 20./21.12. mit dem Nutzer abgestimmt). Ziel: dieselben
 Funktionen in `src/js/*` und `src/index.html`, ohne Doppelcode, mit Gate grün.

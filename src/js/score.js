@@ -1,5 +1,5 @@
 // Projekt-Score und Bewilligungs-Check (Phase 5): reine Funktionen ohne DOM.
-// Gleiche Regeln wie im Referenz-Build src/artifact.html (Planung-Tab). Zielwerte sind Annahmen.
+// Regeln des Planung-Tabs (plan.js). Zielwerte sind Annahmen.
 
 // BFE-Annahme der KEV für gute PV-Anlagen: 950 kWh pro kWp und Jahr
 // (BFE-Publikationen 9636 und 11799, pubdb.bfe.admin.ch)

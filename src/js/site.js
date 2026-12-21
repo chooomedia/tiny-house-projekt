@@ -1,7 +1,7 @@
 // Gelände und Innenausbau ausserhalb der Module (Phase 4, Schritte 6, 10, 11):
 // Mastering-Studio im runden Keller, Zufahrt mit Kies, autonomes E-Fahrzeug,
 // Ladestation, Teich mit Wasserfall. Geometrie aus dem Referenz-Build
-// src/artifact.html übernommen; alle Masse sind Annahmen.
+// claude.ai-Build übernommen (Phase 4); alle Masse sind Annahmen.
 // Koordinaten: lokale Haus-Koordinaten (vor dem Ursprung ORIGIN).
 import * as THREE from 'three';
 import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';

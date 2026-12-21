@@ -84,7 +84,7 @@ export const mat={
  strom:new THREE.LineBasicMaterial({color:0xd1a02f,depthTest:false,transparent:true})
 };
 // Phase 4 (Schritte 6-11): Studio, Türen, Glasboden, Zufahrt, Auto, Teich.
-// Farben und Rauheit aus dem Referenz-Build src/artifact.html übernommen.
+// Farben und Rauheit aus dem früheren claude.ai-Build (Phase 4) übernommen.
 const tGravel=tex(512,512,(g,w,h)=>speckle(g,w,h,'#a39a8a',['#8c8475','#b8b0a2','#6f685d','#c9c2b5','#9a917f','#7d766a'],26000,3.2));
 const tGrav3=tGravel.clone();tGrav3.repeat.set(1/3,1/3);tGrav3.needsUpdate=true;
 const tScreen=tex(512,300,(g,w,h)=>{g.fillStyle='#0b1118';g.fillRect(0,0,w,h);g.strokeStyle='#33d1a0';g.lineWidth=2;g.beginPath();for(let x=0;x<w;x++){const y=h*.35+Math.sin(x*.09)*22*Math.sin(x*.013)+Math.sin(x*.41)*6;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();

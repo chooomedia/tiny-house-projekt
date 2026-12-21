@@ -1,19 +1,22 @@
 # Startprompt für Claude Code
 
-## Phase 4 (aktuell)
+## Nächste Session (Phase 5)
 
 ```
-Lies zuerst CLAUDE.md, docs/PHASE-4.md und docs/ÜBERGABE.md, dann die komplette
-Codebase (src/index.html, src/js/*.js) und die Referenz src/artifact.html.
-Arbeite im Plan-Mode: bestätige das Inventar aus docs/PHASE-4.md Abschnitt 1 gegen
-src/artifact.html, nenne Abweichungen und schlage für Schritt 1 aus Abschnitt 3
-die konkreten Änderungen vor (Funktionen, Dateien, betroffene Aufrufer).
-Bedingungen: Entscheide aus Abschnitt 2 einhalten, kein doppelter Code, ein Commit
-pro Schritt (Englisch, Conventional Commits), echte Umlaute im UI-Text.
-Nach meiner Freigabe: Schritt umsetzen, python3 tools/shot.py und
-python3 tools/artifact-smoke.py laufen lassen, Ergebnis berichten, dann den
-nächsten Schritt planen.
+Lies zuerst CLAUDE.md und docs/PHASE-5.md, dann die komplette Codebase
+(src/index.html, src/js/*.js, tests/). Arbeite im Plan-Mode: fasse den Stand in
+5 Punkten zusammen und schlage den nächsten Schritt aus docs/PHASE-5.md vor
+(offen: Energie-Monatswerte, Bankangebot über n8n, Grundstücks-Finder DE).
+Bedingungen: kein doppelter Code, Logik in reine Module mit Tests, Netzwerk in
+Tests nur über fetchImpl, ein Commit pro Schritt (Englisch, Conventional
+Commits), echte Umlaute, keine erfundenen Zahlen.
+Nach meiner Freigabe: umsetzen, npm test, npm run smoke, npm run gate laufen
+lassen, Ergebnis berichten.
 ```
+
+## Phase 4 (abgeschlossen 2026-12-21)
+
+Übernahme des claude.ai-Stands in die Module, siehe docs/PHASE-4.md.
 
 ## Phase 3 (abgeschlossen)
 

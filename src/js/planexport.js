@@ -2,7 +2,7 @@
 // SVG, DXF (R12, nur ENTITIES) und PDF (A4 quer, 1:100), dazu ZIP ohne Kompression.
 // Primitive: {t:'poly', layer, pts:[[x,y]...], closed, dash} | {t:'circle', layer, c:[x,y], r, dash}
 //            | {t:'text', layer, p:[x,y], s, h}
-// Gleiche Ausgabe wie der Planung-Tab in src/artifact.html.
+// Genutzt vom Planung-Tab (plan.js).
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
