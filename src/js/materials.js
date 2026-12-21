@@ -52,6 +52,11 @@ export const mat={
  glass:new THREE.MeshPhysicalMaterial({color:0x9fb0b4,metalness:1,roughness:.03}),
  rail:new THREE.MeshPhysicalMaterial({color:0xdcebea,roughness:.05,transparent:true,opacity:.3}),
  steel:new THREE.MeshStandardMaterial({color:0xb9c0c3,metalness:.9,roughness:.3}),
+ // Technikkeller (A9): Wanne einfarbig in Beton-Optik ("weisse Wanne" bleibt
+ // Option zur Bestätigung durch den Bauingenieur, docs/research/keller.md);
+ // Anlagenteile als Volumen in Anlagen-Grau (docs/research/haustechnik.md).
+ concrete:new THREE.MeshStandardMaterial({color:0x9a9d9f,roughness:.95,side:THREE.DoubleSide}),
+ plant:new THREE.MeshStandardMaterial({color:0x5f7482,roughness:.55,metalness:.2}),
  tread:new THREE.MeshStandardMaterial({color:0xb98a5a,roughness:.6}),
  floorX:new THREE.MeshStandardMaterial({map:tOakX,roughness:.55}),
  sail:new THREE.MeshStandardMaterial({color:0xece6da,roughness:.95,side:THREE.DoubleSide}),

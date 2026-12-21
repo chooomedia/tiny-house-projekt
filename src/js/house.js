@@ -185,13 +185,37 @@ export function build(){
  // wäre die Oberkante koplanar zum Deck (Z-Fight); 3 mm Lesart als Rinnenkasten.
  if(lay!=='one'){drainAt(.5,H,9.5);house.add(box(3.9,.02,.04,mat.frame,5,.243,9.96,false))}
  if(top)drainAt(2.3,2*H,3-BAY*P.kr+6.5);
- // Technikkeller (docs/research/keller.md): der Schacht unter dem Hauskern (Ø P.kel,
- // aus dem Inhalt abgeleitet, Annahme) bleibt unter Grund und wird nicht gerendert
- // (Ghost-Gruppe folgt in Schritt 14). Kein Luke, kein freistehendes Lüftungsrohr
- // (A9: kein Aussenzug auf Bodenniveau).
+ // Zentrierung und Masslinien über die Gebäudemasse (A14): der Technikkeller ist
+ // ein Schacht unter Grund und darf weder die Hausposition noch die Masse
+ // verschieben - die BBox wird darum VOR dem Keller berechnet.
  const c=new THREE.Box3().setFromObject(house).getCenter(V3(0,0,0));
  house.position.set(-c.x,0,-c.z);house.updateMatrixWorld(true);
  const bb=new THREE.Box3().setFromObject(house);
+ // Technikkeller (A9, docs/research/keller.md + haustechnik.md): runder Schacht
+ // unter Treppe/Sanitär, Ø P.kel (Annahme, Regler 2.2-3.4 m), lichte Tiefe KEL_T
+ // (Annahme, F2). Die Wanne bleibt einfarbig in Beton-Optik; "weisse Wanne" ist
+ // eine vom Bauingenieur zu bestätigende Option (Beschluss 2026-12-20), keine
+ // Abdichtungsdetails. Kein Luke, kein Aussenzug (A9). Nur im Brücken-Layout:
+ // die Treppe, die den Keller trägt, existiert dort. Beschriftung der
+ // Anlagenteile folgt mit dem Ebenen-System (Schritt 16), damit die Labels
+ // nicht durch den Boden scheinen.
+ {
+  const rr=P.kel/2;
+  const tub=mesh(new THREE.CylinderGeometry(rr,rr,KEL_T,48,1,true),mat.concrete);tub.position.set(sx,-KEL_T/2,sz);house.add(tub);
+  const floor=mesh(new THREE.CylinderGeometry(rr,rr,.06,48),mat.concrete);floor.position.set(sx,-KEL_T-.03,sz);house.add(floor);
+  // Haustechnik als Volumen (haustechnik.md): das Victron-Maß 48/5000
+  // (444x328x240 mm, 30 kg) ist belegt; alle übrigen Quader sind Annahmen
+  // ohne Herstellermaß und tragen im Beleg den Vermerk "Annahme".
+  const vic=box(.444,.24,.328,mat.plant,sx-.45,-KEL_T+.12,sz-.35);house.add(vic);
+  const tank=box(.3,.8,.3,mat.plant,sx+.55,-KEL_T+.4,sz-.45);house.add(tank);
+  const batt=box(.5,.6,.4,mat.plant,sx+.5,-KEL_T+.3,sz+.5);house.add(batt);
+  const water=box(.4,.7,.3,mat.plant,sx-.55,-KEL_T+.35,sz+.45);house.add(water);
+  const dist=box(.4,.5,.15,mat.plant,sx,-KEL_T+.25,sz+.65);house.add(dist);
+  // Lüftung über die Fassade (A9): schmaler Schlitz in der geschlossenen
+  // Sanitär-Längsseite statt freistehendem Rohr; 2 cm vor der Wandfläche,
+  // damit er als aufgesetztes Gitter lesbar ist (versenkt wäre er unsichtbar).
+  house.add(box(.5,.15,.04,mat.frame,2.0,.35,0,false));
+ }
  const pers=mesh(new THREE.CapsuleGeometry(.22,1.36,4,10),mat.person);pers.position.set(L+1.6,.9,-.9);house.add(pers);
  buildDims(bb);
  const mt=metrics(P,state);
