@@ -68,7 +68,12 @@ export const mat={
  // LED-Kanten: emissive, erst Abend/Nacht aktiv (applyLight in ui.js); der Bloom
  // (postprocessing) blüht nur über dem Schwellwert, docs/research/led.md.
  led:new THREE.MeshStandardMaterial({color:0x14161a,emissive:0xffd9a0,emissiveIntensity:0,roughness:.4}),
- line:new THREE.LineBasicMaterial({color:0x2bd17e,depthTest:false,transparent:true})
+ line:new THREE.LineBasicMaterial({color:0x2bd17e,depthTest:false,transparent:true}),
+ // Rohrtrassen (A12/Schritt 17): farbcodiert wie mat.line (depthTest:false,
+ // X-Ray ueber Grund und Haus). Die Farben sind reine UI-Wahl, keine Norm.
+ wasser:new THREE.LineBasicMaterial({color:0x2f7fd1,depthTest:false,transparent:true}),
+ abwasser:new THREE.LineBasicMaterial({color:0x8a5a2f,depthTest:false,transparent:true}),
+ strom:new THREE.LineBasicMaterial({color:0xd1a02f,depthTest:false,transparent:true})
 };
 mat.glass.envMap=cubeRT.texture;
 

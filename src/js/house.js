@@ -237,6 +237,36 @@ export function build(){
   // damit er als aufgesetztes Gitter lesbar ist (versenkt wäre er unsichtbar).
   house.add(box(.5,.15,.04,mat.frame,2.0,.35,0,false));
  }
+ // Erschliessung und Anlagengeometrie (A12/Schritt 17): Brunnen, Kleinklaeranlage
+ // und PV als Annahmen-Geometrie; Rohrtrassen farbcodiert (Wasser/Abwasser/Strom,
+ // depthTest:false wie mat.line, X-Ray ueber Grund und Haus). Alle Masse sind
+ // ANNahmen: kein Mass stammt aus RECHERCHE.md; die Bohrtiefe 30 m und die
+ // 5 kWp sind Kosten-Annahmen aus costs.js, die Geometrie waehlt eigene,
+ // gekennzeichnete Anlisten. Der Brunnen ist gewaesserschutzrechtlich
+ // bewilligungspflichtig (RECHERCHE.md:10), die Gemeinde entscheidet, ob
+ // Brunnen + PV als Erschliessung genuegen (RECHERCHE.md:8).
+ {
+  const KX=1.1,KZ=2.25; // Keller-Fuss (sx,sz) in Haus-Koordinaten
+  // Brunnen: Deckel und Bohrschacht (Annahme), Bohrung 30 m tief als Linie.
+  layers.pipes.add(box(.6,.25,.6,mat.concrete,9,.125,-5,false));
+  const shaft=mesh(new THREE.CylinderGeometry(.15,.15,1.2,16),mat.concrete);shaft.position.set(9,-.6,-5);layers.pipes.add(shaft);
+  const bore=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(9,0,-5),V3(9,-30,-5)]),mat.wasser);bore.renderOrder=9;layers.pipes.add(bore);
+  // Kleinklaeranlage (Annahme 2 x 1 x 0.8 m; Kostenposten costs.js ab).
+  layers.pipes.add(box(2,.8,1,mat.plant,-6,.4,9,false));
+  // PV als freistehende Inselanlage (Annahme 5 x 5 m; ~5 kWp wie costs.js kwp):
+  // Zellenraster als LineSegments (1 Draw-Call), auf 4 Pfosten 0.5 m (Annahme).
+  const pvG=new THREE.Group();pvG.position.set(12,.5,3);layers.pipes.add(pvG);
+  pvG.add(mesh(new THREE.BoxGeometry(5,.06,5),mat.panel));
+  for(const [px,pz] of[[-2.3,-2.3],[2.3,-2.3],[-2.3,2.3],[2.3,2.3]])pvG.add(box(.08,.5,.08,mat.frame,px,-.25,pz,false));
+  const gp=[];for(let i=0;i<=5;i++){const t=-2.5+i;gp.push(V3(t,.031,-2.5),V3(t,.031,2.5),V3(-2.5,.031,t),V3(2.5,.031,t))}
+  const grid=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gp),mat.line);grid.renderOrder=9;pvG.add(grid);
+  // Rohrtrassen: Wasser Brunnen -> Keller, Abwasser Keller -> Kleinklaeranlage,
+  // Strom PV -> Victron (Wechselrichter im Keller). Je Linie mit Knick unter Grund.
+  const line=(pts,m)=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m);l.renderOrder=9;layers.pipes.add(l)};
+  line([V3(9,0,-5),V3(9,-1.5,-5),V3(KX,-1.5,KZ),V3(KX,-KEL_T,KZ)],mat.wasser);
+  line([V3(KX,-KEL_T,KZ),V3(KX,-1.5,KZ),V3(-6,-1.5,9),V3(-6,0,9)],mat.abwasser);
+  line([V3(12,.5,3),V3(12,-1.5,3),V3(KX-.45,-1.5,KZ-.35),V3(KX-.45,-KEL_T+.12,KZ-.35)],mat.strom);
+ }
  const pers=mesh(new THREE.CapsuleGeometry(.22,1.36,4,10),mat.person);pers.position.set(L+1.6,.9,-.9);house.add(pers);
  buildDims(bb);
  applyLevels();
