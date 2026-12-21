@@ -2,7 +2,7 @@
 // (Seed 42), bewusst nicht der Textur-Stream (Seed 7) aus materials.js.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {mulberry} from './state.js';
+import {mulberry,PATH,ORIGIN} from './state.js';
 import {scene,QUAL} from './scene.js';
 import {tGround,tGrass,tFade} from './materials.js';
 
@@ -13,7 +13,7 @@ function discGeo(R,h,seg){const s=new THREE.Shape();s.absarc(0,0,R,0,Math.PI*2,f
  const g=new THREE.ShapeGeometry(s,seg),uv=g.attributes.uv,ps=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,ps.getX(i)/(2*R)+.5,ps.getY(i)/(2*R)+.5);g.rotateX(-Math.PI/2);return g}
 export const ground=new THREE.Mesh(discGeo(420,null,72),new THREE.MeshStandardMaterial({map:tGround,roughness:1}));
 ground.receiveShadow=true;scene.add(ground);
-const clearing=new THREE.Mesh(discGeo(36,null,72),new THREE.MeshStandardMaterial({map:tGrass,alphaMap:tFade,transparent:true,depthWrite:false,roughness:1}));
+export const clearing=new THREE.Mesh(discGeo(36,null,72),new THREE.MeshStandardMaterial({map:tGrass,alphaMap:tFade,transparent:true,depthWrite:false,roughness:1}));
 clearing.position.y=.02;clearing.receiveShadow=true;scene.add(clearing);
 // Loch nur neu bauen, wenn sich das Polygon ändert (schlanker Cache).
 let lastHole='';
@@ -36,16 +36,20 @@ export function setGroundHole(h){const k=h?h.length+':'+h[0].join()+h[h.length>>
  // Nah und fern sind getrennte Meshes: die ferne Gruppe hat castShadow=false
  // und wird in der Schattenkarte gar nicht erst gerendert.
  const NEAR_R=30;
- const plant=(n,geoms,rMin,rMax,k0,k1,hsl)=>{
+ // Schneise für die Zufahrt (Phase 4, Schritt 10): kein Stamm näher als 1.7 m + pad
+ // an der Mittellinie des Kieswegs (PATH, lokale Haus-Koordinaten + ORIGIN).
+ const road=new THREE.CatmullRomCurve3(PATH.map(([x,z])=>new THREE.Vector3(x+ORIGIN.x,0,z+ORIGIN.z))).getSpacedPoints(400);
+ const onRoad=(x,z,pad)=>road.some(q=>Math.hypot(q.x-x,q.z-z)<1.7+pad);
+ const plant=(n,geoms,rMin,rMax,k0,k1,hsl,pad)=>{
   const mk=sh=>geoms.map(([g,m])=>{const im=new THREE.InstancedMesh(g,m,n);im.castShadow=sh;im.receiveShadow=true;scene.add(im);return im});
   const near=mk(true),far=mk(false);
   let iN=0,iF=0;
-  for(let i=0;i<n;i++){const a=R()*Math.PI*2,r=rMin+R()**.8*(rMax-rMin),k=k0+R()*(k1-k0);p.set(Math.cos(a)*r,0,Math.sin(a)*r);s.set(k,k*(.9+R()*.3),k);q.setFromAxisAngle(up,R()*6.28);m4.compose(p,q,s);col.setHSL(hsl[0]+R()*hsl[1],hsl[2],hsl[3]+R()*hsl[4]);if(r<NEAR_R){near.forEach(m=>m.setMatrixAt(iN,m4));near[0].setColorAt(iN,col);iN++}else{far.forEach(m=>m.setMatrixAt(iF,m4));far[0].setColorAt(iF,col);iF++}}
+  for(let i=0;i<n;i++){let a,r,t=0;do{a=R()*Math.PI*2;r=rMin+R()**.8*(rMax-rMin)}while(onRoad(Math.cos(a)*r,Math.sin(a)*r,pad)&&++t<30);const k=k0+R()*(k1-k0);p.set(Math.cos(a)*r,0,Math.sin(a)*r);s.set(k,k*(.9+R()*.3),k);q.setFromAxisAngle(up,R()*6.28);m4.compose(p,q,s);col.setHSL(hsl[0]+R()*hsl[1],hsl[2],hsl[3]+R()*hsl[4]);if(r<NEAR_R){near.forEach(m=>m.setMatrixAt(iN,m4));near[0].setColorAt(iN,col);iN++}else{far.forEach(m=>m.setMatrixAt(iF,m4));far[0].setColorAt(iF,col);iF++}}
   near.forEach(m=>{m.count=iN;m.instanceMatrix.needsUpdate=true});far.forEach(m=>{m.count=iF;m.instanceMatrix.needsUpdate=true})};
  // Baumzahl folgt der Qualitätsstufe (A16): mobil weniger Instanzen.
- plant(Math.round(620*QUAL.trees),[[spruce,leaf],[trunkS,bark]],32,140,.8,1.5,[.3,.05,.38,.07,.06]);
- plant(Math.round(120*QUAL.trees),[[crown,leaf],[trunkD,bark]],34,120,.8,1.3,[.22,.06,.38,.13,.07]);
- plant(Math.round(260*QUAL.trees),[[bush,leaf]],26,50,.6,1.6,[.24,.06,.36,.1,.07]);
+ plant(Math.round(620*QUAL.trees),[[spruce,leaf],[trunkS,bark]],32,140,.8,1.5,[.3,.05,.38,.07,.06],5);
+ plant(Math.round(120*QUAL.trees),[[crown,leaf],[trunkD,bark]],34,120,.8,1.3,[.22,.06,.38,.13,.07],4.5);
+ plant(Math.round(260*QUAL.trees),[[bush,leaf]],26,50,.6,1.6,[.24,.06,.36,.1,.07],3);
 }
 
 

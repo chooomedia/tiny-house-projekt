@@ -6,7 +6,7 @@ import {$,QS,TEST,LAYOUTS,DEF,P,VIEWS,state,reduce,LED_PRESETS,migrateParams} fr
 import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmrem,env,sun,QUAL} from './scene.js';
 import {mat,applyGlass} from './materials.js';
 import {assetsSettled,hdri,hdriEve} from './assets.js';
-import {build,updateRefl,applyLevels,lamps,leds,dims,house} from './house.js';
+import {build,updateRefl,applyLevels,lamps,leds,dims,house,kellerC} from './house.js';
 import {metrics} from './metrics.js';
 // Kostenlogik ist shared mit kosten.html (Phase 3, Datenmodell): eine Quelle.
 import {D,chf,calc as calcAll} from './costs.js';
@@ -16,7 +16,9 @@ let tw=null;
 // Render-on-demand (A16): dirty=true erzwingt einen Frame bei Änderungen, die
 // controls.update() nicht als Bewegung meldet (Licht, Aufbau, Resize, Zoom).
 let dirty=true;
-function go(k,instant){const v=VIEWS[k],p1=new THREE.Vector3(...v.p),t1=new THREE.Vector3(...v.t);if(instant||reduce){camera.position.copy(p1);controls.target.copy(t1);dirty=true;return}tw={p0:camera.position.clone(),t0:controls.target.clone(),p1,t1,s:performance.now()};$('views').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===k))}
+function go(k,instant){const v=VIEWS[k];let p1=new THREE.Vector3(...v.p),t1=new THREE.Vector3(...v.t);
+ // Keller: Kamera aus dem Kellerzentrum und Ø ableiten (Ø bis 16 m), Ebene einschalten.
+ if(k==='keller'&&state.layout==='bridge'){t1=kellerC.clone();p1=t1.clone().add(new THREE.Vector3(-.9,.8,1).multiplyScalar(P.kel*.9+4));if(!state.levels.cellar){state.levels.cellar=true;applyLevels();sync()}}if(instant||reduce){camera.position.copy(p1);controls.target.copy(t1);dirty=true;return}tw={p0:camera.position.clone(),t0:controls.target.clone(),p1,t1,s:performance.now()};$('views').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===k))}
 function zoom(f){camera.position.sub(controls.target).multiplyScalar(f).add(controls.target);dirty=true}
 let lastS='';
 function scaleTxt(){const d=camera.position.distanceTo(controls.target),px=renderer.domElement.clientHeight/(2*d*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))),x=3779.53/px,e=10**Math.floor(Math.log10(x)-1),t='1:'+(Math.round(x/e)*e).toLocaleString('de-CH');if(t!==lastS){$('scale').textContent=t;lastS=t}}
@@ -67,7 +69,7 @@ function applyLight(){
  lamps.list.forEach(l=>l.intensity=n?60:e?45:0);mat.panel.emissiveIntensity=n?3.5:e?2.5:0;
  // LED-Farbe und -Helligkeit aus state.led (A11); die Basis-Intensität kommt
  // vom Lichtmodus, state.led.int ist ein zusätzlicher Faktor.
- mat.led.emissive.set(state.led.color);mat.led.emissiveIntensity=(n?4:e?2:0)*(state.led.int??1);leds.list.forEach(o=>o.visible=e||n);if(e||n)ensureComposer();
+ mat.led.emissive.set(state.led.color);mat.cove.color.set(state.led.color).multiplyScalar(1.4);mat.led.emissiveIntensity=(n?4:e?2:0)*(state.led.int??1);leds.list.forEach(o=>o.visible=e||n);if(e||n)ensureComposer();
  applyGlass();updateRefl();
  // Schatten erst NACH der Spiegelkamera neu berechnen (A16): updateRefl
  // blendet das Haus aus und würde die Schattenkarte sonst ohne Haus füllen.
