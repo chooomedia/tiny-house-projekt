@@ -151,9 +151,11 @@ export function build(){
   const A={x:0,z:0,lv:0,r:0,cut:{1:[[0,W]]},glassEnds:true,solid:[0]},B={x:0,z:3,lv:0,r:1,open:[0],glassEnds:true};
   mods.push(A,B);
   house.add(box(W-2*F,2.35,1.16,mat.wet,W/2,.25+1.175,F+.58));
-  house.add(boxB(4,.25,7,mat.deck,W+2,.125,3+3.5,'u',10));
+  // Rechteckige Terrasse nur noch im L-Layout; bridge bekommt den runden
+  // Kreisteil (Phase 4, Schritt 5) im Keller-Block.
+  if(lay==='l')house.add(boxB(4,.25,7,mat.deck,W+2,.125,3+3.5,'u',10));
   // LED an den Aussenkanten der Terrasse (A11); mobil weggelassen (reduzierte Qualität).
-  if(!MOB){const f1=box(.03,.015,7,mat.led,W+3.985,.2555,6.5,false),f2=box(4,.015,.03,mat.led,W+2,.2555,9.985,false);house.add(f1,f2);leds.list.push(f1,f2)}
+  if(lay==='l'&&!MOB){const f1=box(.03,.015,7,mat.led,W+3.985,.2555,6.5,false),f2=box(4,.015,.03,mat.led,W+2,.2555,9.985,false);house.add(f1,f2);leds.list.push(f1,f2)}
   if(top){
    const z0=3-BAY*P.kr,C={x:0,z:z0,lv:1,r:1,glassEnds:true,deck:true};
    // Durchbrüche: A-Boden (neue Keller-Treppe), A-Dach, C-Boden, C-Dach - alle um
@@ -250,12 +252,26 @@ export function build(){
   for(let i=0;i<=96;i++){const a=a1+(a2-a1)*i/96;seg.push([KX+Math.cos(a)*rk,KZ+Math.sin(a)*rk])}
   seg.push([0,0]);
   setGroundHole(seg.map(([x,z])=>[x+OFF.x,z+OFF.z]));
-  // Wand: offener Zylinder; Kellerdecke 4 cm mit Treppen-Loch; Kellerboden.
+  // Bodenfenster: drei Kreise (Referenz-Skizze), nur ausserhalb der Haus-
+  // fusstrisse und innerhalb des Kellerkreises; lassen Licht in den Keller.
+  const inL=(x,z,m)=>(x>-m&&x<L+m&&z>-m&&z<W+m)||(x>-m&&x<W+m&&z>3-m&&z<10+m);
+  const wins=[{x:5.0,z:7.9,r:.55},{x:6.7,z:5.8,r:.45},{x:7.5,z:3.1,r:.32}].filter(w=>Math.hypot(w.x-KX,w.z-KZ)+w.r<=rk-.2&&!inL(w.x,w.z,w.r+.15));
+  const withHoles=sh=>{for(const w of wins){const p=new THREE.Path();p.absarc(w.x,-w.z,w.r,0,Math.PI*2,true);sh.holes.push(p)}return sh};
+  // Wand: offener Zylinder; Kellerdecke 4 cm mit Treppen- und Fenster-Loch; Boden.
   const wk=mesh(new THREE.CylinderGeometry(rk,rk,yC-yF+.15,128,1,true),mat.cellar,false);wk.position.set(KX,(yF+yC)/2-.075,KZ);layers.cellar.add(wk);
-  const lid=new THREE.Shape();lid.absarc(KX,-KZ,rk,0,Math.PI*2,false);
+  const lid=new THREE.Shape();lid.absarc(KX,-KZ,rk,0,Math.PI*2,false);withHoles(lid);
   {const p=new THREE.Path();p.absarc(sx,-sz,R+.06,0,Math.PI*2,true);lid.holes.push(p)}
   const lg=new THREE.ExtrudeGeometry(lid,{depth:.04,bevelEnabled:false,curveSegments:96});lg.rotateX(-Math.PI/2);lg.translate(0,yC-.04,0);layers.cellar.add(mesh(lg,mat.cellar,false));
   const fl=mesh(new THREE.CylinderGeometry(rk,rk,.06,96),mat.cellar);fl.position.set(KX,yF-.03,KZ);layers.cellar.add(fl);
+  // Terrassen-Belag: Kreisteil als Brücke über dem Boden-Loch, mit Fenster-
+  // und Treppen-Aussparungen (Referenz :665-667).
+  const ds=withHoles(new THREE.Shape(seg.map(([x,z])=>new THREE.Vector2(x,-z))));
+  {const p=new THREE.Path();p.absarc(sx,-sz,R+.06,0,Math.PI*2,true);ds.holes.push(p)}
+  const dg=new THREE.ExtrudeGeometry(ds,{depth:.54,bevelEnabled:false,curveSegments:96});dg.rotateX(-Math.PI/2);dg.translate(0,yC,0);house.add(mesh(dg,[mat.deckRound,mat.frame]));
+  // Bodenfenster: Glas-Disc, Stahl-Ring und Lichtschacht in den Keller.
+  for(const w of wins){const gl=mesh(new THREE.CircleGeometry(w.r,72),mat.win,false);gl.rotation.x=-Math.PI/2;gl.position.set(w.x,.226,w.z);house.add(gl);
+   const rg=mesh(new THREE.RingGeometry(w.r-.012,w.r+.05,72),mat.steel,false);rg.rotation.x=-Math.PI/2;rg.position.set(w.x,.243,w.z);house.add(rg);
+   const sh=mesh(new THREE.CylinderGeometry(w.r,w.r,.56,48,1,true),mat.frame,false);sh.position.set(w.x,yC+.24,w.z);house.add(sh)}
   // Haustechnik als Volumen (haustechnik.md): das Victron-Maß 48/5000
   // (444x328x240 mm, 30 kg) ist belegt; alle übrigen Quader sind Annahmen
   // ohne Herstellermaß und tragen im Beleg den Vermerk "Annahme".

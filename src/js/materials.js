@@ -46,11 +46,16 @@ export const mat={
  clad:new THREE.MeshStandardMaterial({color:0xdd9257,map:tClad,roughness:.85}),
  floor:new THREE.MeshStandardMaterial({map:tOak,roughness:.55}),
  deck:new THREE.MeshStandardMaterial({color:0xcf8a52,map:tDeck,roughness:.8}),
+ // Runder Terrassen-Belag (Phase 4, Schritt 5): Senkrecht-Lärche wie mat.deck,
+ // ohne Farbart (Referenz mat.deckRound), für den Extrude-Kreisteil.
+ deckRound:new THREE.MeshStandardMaterial({map:tDeck,roughness:.78}),
  wet:new THREE.MeshStandardMaterial({color:0x2d2f30,roughness:.35}),
  panel:new THREE.MeshStandardMaterial({color:0x202020,emissive:0xffc58a,emissiveIntensity:0}),
  person:new THREE.MeshStandardMaterial({color:0x9aa3a6,roughness:.7}),
  glass:new THREE.MeshPhysicalMaterial({color:0x9fb0b4,metalness:1,roughness:.03}),
  rail:new THREE.MeshPhysicalMaterial({color:0xdcebea,roughness:.05,transparent:true,opacity:.3}),
+ // Bodenfenster (Phase 4, Schritt 5): dunkles Spiegelglas, Referenz mat.win.
+ win:new THREE.MeshPhysicalMaterial({color:0xa8b6b8,metalness:1,roughness:.04}),
  steel:new THREE.MeshStandardMaterial({color:0xb9c0c3,metalness:.9,roughness:.3}),
  // Technikkeller (A9): Wanne einfarbig in Beton-Optik ("weisse Wanne" bleibt
  // Option zur Bestätigung durch den Bauingenieur, docs/research/keller.md);
