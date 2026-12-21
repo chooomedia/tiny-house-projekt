@@ -4,96 +4,241 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tiny House 3D im Wald</title>
-<meta name="claude:search" content="Interaktives 3D-Modell eines modularen Tiny Houses aus drei 7 x 3 m Modulen mit verspiegelten Glasfronten, L-förmig am Boden, Terrasse, Spindeltreppe, Balkon mit Glasgeländer, Sonnensegel und einem auskragenden Modul obenauf, in einer Waldlichtung. Parameter wie Höhe, Auskragung und Treppe sind per Regler einstellbar. Man dreht, zoomt, wechselt Anordnung, Tag oder Abend, Spiegel- oder Klarglas und blendet Masse samt Live-Massstab ein. Ähnlich einem Architektur-Viewer oder 3D-Konfigurator.">
+<meta name="claude:search" content="Interaktives 3D-Modell eines modularen Tiny Houses aus drei 7 x 3 m Modulen mit verspiegelten Glasfronten, L-förmig am Boden, Terrasse, Spindeltreppe, Balkon mit Glasgeländer, Sonnensegel und einem auskragenden Modul obenauf, in einer Waldlichtung. Mit rundem Keller samt Mastering-Studio, Zufahrt, E-Auto und Teich. Regler für Höhe, Auskragung und Treppe, Kosten-Seitenleiste, Planung mit Sonnenstand, Energie, Bewilligungs-Check, Varianten, Exporten und Begehung. Ähnlich einem Architektur-Viewer oder 3D-Konfigurator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--acc:#2bd17e;--glass:rgba(14,20,16,.62)}
+:root{color-scheme:dark;--acc:#2bd17e;--glass:rgba(14,20,16,.66);--line:rgba(255,255,255,.12);--mut:rgba(242,245,241,.66)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#0d120f;color:#f2f5f1;font:16px/1.4 Archivo,system-ui,sans-serif}
 #c{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
 .labels{position:fixed;inset:0;pointer-events:none}
 .dim{font:600 13px Archivo,sans-serif;color:#fff;background:rgba(8,28,16,.78);border:1px solid var(--acc);padding:2px 8px;border-radius:6px;white-space:nowrap}
 .hud{position:fixed;z-index:5}
-.chip{display:flex;gap:12px;align-items:center;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:9px 14px;font-size:14px}
+.box{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:12px}
+.chip{display:flex;gap:12px;align-items:center;padding:9px 14px;font-size:14px}
 .chip b{font-stretch:112%;font-weight:800;font-size:16px}
 #scale{color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums}
-.tl{top:12px;left:12px}.tr{top:12px;right:12px;color:#f2f5f1;text-decoration:none;font-weight:600}
-.bl{left:14px;bottom:86px;font-size:13px;color:rgba(242,245,241,.7)}
-.bar{left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center;overflow-x:auto;scrollbar-width:none;padding:2px}
+.bar{left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;padding:2px}
 .bar::-webkit-scrollbar{display:none}
-.seg{display:flex;flex:none;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:3px}
+.seg{display:flex;flex:none;padding:3px}
 button{font:600 14px Archivo,sans-serif;color:#e7ece6;background:transparent;border:0;border-radius:9px;min-height:44px;min-width:44px;padding:0 13px;cursor:pointer;white-space:nowrap}
 button:hover{background:rgba(255,255,255,.08)}
 button.on{background:var(--acc);color:#06210f}
-button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:#0d120f;z-index:9;font-size:17px;transition:opacity .5s}
 #load i{display:block;width:38px;height:38px;margin:0 auto 12px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--acc);border-radius:50%;animation:s 1s linear infinite}
-.panel{right:12px;bottom:78px;width:min(320px,calc(100% - 24px));background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 14px;display:grid;gap:6px}
-.panel[hidden]{display:none}
-.panel label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px;align-items:center}
-.panel output{font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
-.panel output.warn{color:#f5b041}
-.panel input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:44px}
-.panel .row{display:flex;justify-content:space-between;align-items:center}
-.panel .ck{display:flex;gap:8px}.panel .ck input{width:20px;height:20px;accent-color:var(--acc)}
 @keyframes s{to{transform:rotate(360deg)}}
-/* Kosten-Sidebar (A13): rechts, einklappbar; mobil wird sie zum Bottom-Sheet
-   (Schritt 20 verfeinert). groups/mengen als Zeilen, Total gross. */
-#cost{max-height:calc(100vh - 150px);overflow:auto}
-.crow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
-.crow b{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.crow.link{color:var(--acc);text-decoration:none;font-size:13px}
-.csep{border-top:1px solid rgba(255,255,255,.12);margin:5px 0}
-#cTot{font-size:18px}
-/* Mobil (A15): Die Bar bleibt eine Zeile und scrollt horizontal (wrap
-   erzeugte 7 Zeilen und wurde von den Panels verdeckt); die Panels sitzen
-   ueber der Bar und scrollen selbst, damit nichts ausserhalb des
-   Viewports ragt. */
-@media (max-width:600px){.bl{display:none}.chip{gap:9px;padding:8px 11px}
- .bar{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto}
- .panel{bottom:66px;max-height:calc(100vh - 140px);overflow-y:auto}
- #cost{right:12px;left:12px;width:auto;bottom:66px;max-height:45vh}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","postprocessing":"https://cdn.jsdelivr.net/npm/postprocessing@6.39.6/build/index.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","postprocessing":"https://cdn.jsdelivr.net/npm/postprocessing@6.39.6/build/index.js","maplibre-gl":"https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.0/dist/maplibre-gl.mjs"}}</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.0/dist/maplibre-gl.css">
+<style>
+.tl{top:12px;left:12px}.tr{top:12px;right:12px}
+#mods{font:800 16px Archivo,sans-serif;font-stretch:112%;color:inherit;background:transparent;border:1px solid transparent;border-radius:8px;padding:4px 6px;margin:-4px -2px;field-sizing:content;min-width:6ch;max-width:38vw;min-height:36px;cursor:text;text-overflow:ellipsis}
+@supports not (field-sizing:content){#mods{width:min(38vw,20ch)}}
+#mods:hover{border-color:var(--line)}#mods:focus{border-color:var(--acc);outline:none;background:rgba(0,0,0,.3)}
+.io{display:flex;gap:6px}.io button{flex:1;background:rgba(255,255,255,.06)}
+#ioMsg:empty{display:none}#ioMsg.err{color:#f5b041}
+.scl{color:var(--mut);cursor:help}
+#side{top:12px;right:12px;bottom:12px;width:min(380px,calc(100% - 24px));display:flex;flex-direction:column;overflow:hidden;z-index:6}
+#side[hidden]{display:none}
+.sh{padding:12px 12px 8px 14px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.sh .row{display:flex;gap:6px;align-items:center}
+#pName{flex:1;font:800 19px Archivo,sans-serif;font-stretch:112%;color:inherit;background:transparent;border:1px solid transparent;border-radius:8px;padding:6px 8px;min-height:44px}
+#pName:hover{border-color:var(--line)}#pName:focus{border-color:var(--acc);outline:none;background:rgba(0,0,0,.25)}
+.areas{display:grid;grid-template-columns:1fr auto;gap:2px 12px;margin:0;font-size:13px}
+.areas dt{color:var(--mut)}.areas dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.areas .t{color:#f2f5f1;font-weight:700}.areas dd.t{color:var(--acc);font-size:15px}
+.areas .gap{margin-top:4px}
+.tabs{display:flex;gap:4px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;padding:0 8px}
+#costMini{color:var(--acc);margin-left:4px;font-variant-numeric:tabular-nums}
+.tabs button.on #costMini{color:#06210f}
+.tp{flex:1;overflow:auto;padding:10px 14px 16px;display:grid;gap:8px;align-content:start}
+.tp[hidden]{display:none}
+.tp h3{margin:8px 0 0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--mut)}
+.tp label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:14px;align-items:center}
+.tp output{font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+.tp output.warn{color:#f5b041}
+.tp input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--acc);height:28px}
+.sm{display:flex;background:rgba(255,255,255,.06);border-radius:10px;padding:3px}.sm button{flex:1;padding:0 6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ck{display:flex!important;gap:8px;align-items:center}.ck input{width:20px;height:20px;accent-color:var(--acc)}
+.sw{width:14px;height:14px;border-radius:50%;display:inline-block;flex:none}
+.leds{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.leds button{min-width:36px;width:36px;padding:0;border:2px solid transparent}
+.leds button.on{border-color:#fff;background:none}
+.leds button i{display:block;width:22px;height:22px;border-radius:50%;margin:auto}
+.leds input[type=color]{width:44px;height:36px;border:0;background:none;padding:0;cursor:pointer}
+.lay{display:grid;gap:2px}
+.lay label{display:flex;gap:10px;align-items:center;min-height:40px;font-size:15px}
+.lay input{width:20px;height:20px;accent-color:var(--acc)}
+.note{font-size:12px;color:var(--mut);margin:0}
+.ctot b{display:block;font-size:30px;font-stretch:112%;line-height:1.05}
+.ctot span{font-size:13px;color:var(--mut)}
+.split{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:10px;background:rgba(255,255,255,.08)}
+.split i{display:block;height:100%}
+#cList details{border-radius:10px}
+#cList details[open]{background:rgba(255,255,255,.05)}
+#cList summary{list-style:none;display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:9px 8px;cursor:pointer;border-radius:10px;min-height:44px}
+#cList summary::-webkit-details-marker{display:none}
+#cList summary:hover,#cList summary.hl{background:rgba(43,209,126,.14)}
+#cList summary b{font-weight:600;font-size:15px}
+#cList summary em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+#cList summary small{grid-column:1/-1;color:var(--mut);font-size:12px}
+.ci{display:grid;grid-template-columns:1fr 104px;gap:6px 10px;align-items:center;padding:4px 10px 10px;font-size:13px}
+.ci input{font:inherit;font-size:16px;width:100%;padding:6px 8px;min-height:40px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.25);color:inherit;text-align:right}
+.tag{font-size:11px;padding:1px 6px;border-radius:8px;margin-left:4px;white-space:nowrap}
+.tq{background:rgba(43,209,126,.2)}.ta{background:rgba(245,176,65,.22)}
+body.so .bar{left:calc((100% - 404px)/2)}
+body.so #bSide{display:none}
+.tabs button{padding:0 4px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+#costMini{margin-left:0!important;font-size:11px}
+.gauges{display:grid;gap:6px}
+.gauge{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px}
+.gauge b{font-variant-numeric:tabular-nums}
+.gauge .gb{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.gauge .gb i{display:block;height:100%;background:var(--acc)}
+.gauge.lo .gb i{background:#f5b041}.gauge.bad .gb i{background:#e5534b}
+.gauge small{grid-column:1/-1;color:var(--mut);font-size:11.5px}
+.ms{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13.5px}
+.ms li{display:flex;gap:8px;align-items:flex-start}.ms li i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:1px}
+.ms li.ok i{background:var(--acc);border-color:var(--acc)}.ms li.ok{color:var(--mut)}
+.bdg{display:flex;flex-wrap:wrap;gap:5px}.bdg span{font-size:11.5px;padding:3px 8px;border-radius:10px;border:1px solid var(--line);color:var(--mut)}
+.bdg span.ok{border-color:var(--acc);color:#f2f5f1;background:rgba(43,209,126,.16)}
+.tp input[type=date],.tp input[type=number].pi,.tp select{font:inherit;font-size:16px;color:inherit;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:4px 8px;width:100%}
+.pg2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pg2 label{display:grid;grid-template-columns:1fr;font-size:13px;color:var(--mut)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;margin:0}.kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.amp{border-left:4px solid #8fa096;background:rgba(255,255,255,.05);border-radius:8px;padding:8px 10px;font-size:13px}
+.amp.gruen{border-color:var(--acc)}.amp.gelb{border-color:#f5b041}.amp.rot{border-color:#e5534b}
+.steps2{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.steps2 label{display:flex!important;gap:10px;align-items:flex-start;min-height:40px;font-size:13.5px;grid-template-columns:none}
+.steps2 input{width:20px;height:20px;accent-color:var(--acc);flex:none;margin-top:1px}
+.steps2 small{display:block;color:var(--mut);font-size:12px}
+.steps2 .done b{text-decoration:line-through;color:var(--mut)}
+.prog{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}.prog i{display:block;height:100%;background:var(--acc)}
+.vt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.vt th,.vt td{padding:4px 5px;border-bottom:1px solid var(--line);text-align:right}.vt th:first-child,.vt td:first-child{text-align:left}
+.vt button{min-height:36px;min-width:36px;padding:0 8px;font-size:12px;background:rgba(255,255,255,.06)}
+.exp{display:grid;grid-template-columns:1fr 1fr;gap:6px}.exp button{background:rgba(255,255,255,.06)}.exp .full{grid-column:1/-1}
+button.full{width:100%;background:rgba(255,255,255,.06);margin-bottom:6px}
+.sec{border-bottom:1px solid var(--line);padding-bottom:6px}
+.sec>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--mut)}
+.sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:'+';font-size:18px;color:var(--mut)}.sec[open]>summary::after{content:'−'}
+.sec>summary span{margin-left:auto;margin-right:10px;color:var(--acc);text-transform:none;letter-spacing:0}
+.sec>*:not(summary)+*{margin-top:6px}
+#toast{left:12px;bottom:76px;padding:8px 12px;font-size:13.5px;max-width:min(320px,calc(100% - 24px))}
+#toast:empty{display:none}
+.hs{pointer-events:auto;font:700 13px Archivo,sans-serif;color:#06210f;background:var(--acc);border:2px solid #fff;border-radius:50%;width:30px;height:30px;min-height:30px;min-width:30px;padding:0;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.hs.seen{background:#dfe7e1}
+#walkUi{left:50%;bottom:12px;transform:translateX(-50%);display:grid;gap:8px;padding:10px;width:min(560px,calc(100% - 24px))}
+#walkUi[hidden]{display:none}
+#walkUi .wr{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#walkUi .wr button{background:rgba(255,255,255,.08)}#walkUi .wr button.on{background:var(--acc);color:#06210f}
+#wInfo{font-size:13.5px;margin:0}#wInfo:empty{display:none}
+body.walk .bar,body.walk #bSide,body.walk #side{display:none}
+@media (max-width:700px){#toast{bottom:calc(62vh + 64px)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:700px){#side{top:auto;left:0;right:0;bottom:0;width:100%;height:62vh;border-radius:16px 16px 0 0}body.so .bar{left:50%;bottom:calc(62vh + 8px)}.chip{gap:9px;padding:8px 11px}.chip .scl{display:none}.areas dt:not(.t),.areas dd:not(.t){display:none}.areas .gap{margin-top:0}}
+</style>
 </head>
 <body>
 <div id="load"><div style="text-align:center"><i></i><span id="lt">3D-Szene lädt</span></div></div>
 <canvas id="c" aria-label="3D-Ansicht Tiny House im Wald"></canvas>
 
-<div class="hud tl chip"><b id="mods">3 Module</b><span id="area">63 m²</span><span id="scale">1:–</span></div>
-<div class="hud bl" id="note"></div>
+<div class="hud tl box chip"><input id="mods" maxlength="40" aria-label="Projektname, zum Ändern anklicken" title="Zum Ändern anklicken" value="Tiny House im Wald"><span id="area">–</span><span class="scl" id="sclBox">Massstab <span id="scale">1:–</span></span></div>
+<button class="hud tr box" id="bSide" aria-expanded="false" aria-controls="side">Menü <span id="costTop" style="color:var(--acc);margin-left:6px"></span></button>
 
-<form id="pp" class="hud panel" hidden onsubmit="return false">
- <label>Raumhöhe (lichte)<output id="o_rh"></output><input type="range" id="p_rh" min="2.05" max="4.0" step="0.05"></label>
- <label>Auskragung OG<output id="o_kr"></output><input type="range" id="p_kr" min="2" max="3" step="1"></label>
- <label>Treppe Ø<output id="o_stair"></output><input type="range" id="p_stair" min="1.4" max="2" step="0.05"></label>
- <label>Aufbau Höhe<output id="o_auf"></output><input type="range" id="p_auf" min="1.8" max="2.4" step="0.05"></label>
- <label>Keller-Ø<output id="o_kel"></output><input type="range" id="p_kel" min="8" max="16" step="0.1"></label>
- <label>Geländer<output id="o_rail"></output><input type="range" id="p_rail" min="0.9" max="1.1" step="0.05"></label>
- <label>Segel-Durchhang<output id="o_sag"></output><input type="range" id="p_sag" min="0" max="0.5" step="0.05"></label>
- <div class="row" id="ledPre" role="group" aria-label="LED-Farbpreset"><button data-p="warm" type="button">Warm</button><button data-p="neutral" type="button">Neutral</button><button data-p="kalt" type="button">Kalt</button><button data-p="gruen" type="button">Grün</button></div>
- <label>LED-Farbe<input type="color" id="p_ledColor" value="#ffd9a0"></label>
- <label>LED-Helligkeit<output id="o_ledInt"></output><input type="range" id="p_ledInt" min="0.2" max="1.5" step="0.05"></label>
- <div class="row"><label class="ck"><input type="checkbox" id="p_sail"> Sonnensegel</label><button id="pReset" type="button">Standard</button></div>
-</form>
-<nav class="hud bar" aria-label="Steuerung">
- <div class="seg" id="lay"><button data-l="bridge">L + Brücke</button><button data-l="l">L</button><button data-l="one">Einzel</button></div>
- <div class="seg"><button id="bEve">Abend</button><button id="bNight">Nacht</button><button id="bMir">Spiegel</button><button id="bDim">Masse</button><button id="bAuto">Rundflug</button></div>
- <div class="seg" id="lev" aria-label="Ebenen"><button data-k="cellar" aria-pressed="false">Keller</button><button data-k="tech" aria-pressed="false">Technik</button><button data-k="pipes" aria-pressed="false">Leitungen</button><button data-k="drain" aria-pressed="true">Entwässerung</button></div>
- <div class="seg" id="views"><button data-v="ecke">Ecke</button><button data-v="front">Front</button><button data-v="nah">Terrasse</button><button data-v="oben">Plan</button></div>
- <div class="seg"><button id="bPar" aria-expanded="false">Parameter</button></div>
- <div class="seg"><button id="bCost" aria-expanded="false">Kosten</button></div>
- <div class="seg"><button id="zIn" aria-label="Hineinzoomen">+</button><button id="zOut" aria-label="Herauszoomen">−</button></div>
-</nav>
-
-<aside id="cost" class="hud panel" hidden aria-label="Kosten">
- <div class="crow"><b id="cTot">CHF –</b><button id="cClose" aria-label="Kosten schliessen">×</button></div>
- <div id="cBody"></div>
- <a class="crow link" href="kosten.html">Detail-Rechner: Grundstück, Bewilligung, Vorgangsmodell</a>
+<aside id="side" class="hud box" aria-label="Einstellungen, Flächen und Kosten" hidden>
+ <header class="sh">
+  <div class="row"><input id="pName" maxlength="40" aria-label="Projektname" placeholder="Projektname"><button id="bClose" type="button" aria-label="Seitenleiste schliessen">✕</button></div>
+  <div class="io"><button type="button" id="bExp" title="Name, Ansicht, Parameter und Kostenwerte als JSON-Datei speichern">Export JSON</button><button type="button" id="bImp" title="Gespeicherte JSON-Datei laden">Import JSON</button><input type="file" id="fImp" accept=".json,application/json" hidden></div>
+  <p class="note" id="ioMsg" role="status" aria-live="polite"></p>
+  <dl class="areas" id="areas"></dl>
+ </header>
+ <div class="tabs" role="tablist" aria-label="Bereiche">
+  <button role="tab" id="t_view" data-tab="view" aria-controls="tp_view">Ansicht</button>
+  <button role="tab" id="t_bau" data-tab="bau" aria-controls="tp_bau">Gebäude</button>
+  <button role="tab" id="t_cost" data-tab="cost" aria-controls="tp_cost">Kosten<span id="costMini"></span></button>
+  <button role="tab" id="t_plan" data-tab="plan" aria-controls="tp_plan">Planung</button>
+ </div>
+ <section class="tp" id="tp_view" role="tabpanel" aria-labelledby="t_view">
+  <h3>Variante</h3>
+  <div class="sm" id="lay"><button data-l="bridge">L + Brücke</button><button data-l="l">L</button><button data-l="one">Einzel</button></div>
+  <h3>Tageszeit</h3>
+  <div class="sm" id="lightSeg"><button data-t="tag">Tag</button><button data-t="abend">Abend</button><button data-t="nacht">Nacht</button></div>
+  <h3>Darstellung</h3>
+  <div class="sm"><button id="bMir">Glas spiegelnd</button><button id="bDim">Masse</button><button id="bAuto">Rundflug</button></div>
+  <h3>Ebenen (Röntgen)</h3>
+  <div class="lay" id="layers"></div>
+  <p class="note">Lage von Brunnen, Kläranlage, PV und Leitungen: Annahmen.</p>
+  <h3>LED-Kanten (Abend, Nacht)</h3>
+  <div class="leds" id="ledPre" role="group" aria-label="LED-Farbe"></div>
+  <label>Helligkeit<output id="o_ledInt"></output><input type="range" id="p_ledInt" min="0.2" max="1.5" step="0.05"></label>
+  <p class="note" id="sclNote"></p>
+ </section>
+ <form class="tp" id="tp_bau" role="tabpanel" aria-labelledby="t_bau" onsubmit="return false" hidden>
+  <h3>Gebäude</h3>
+  <label>Raumhöhe (lichte)<output id="o_rh"></output><input type="range" id="p_rh" min="2.05" max="4" step="0.05"></label>
+  <label>Auskragung OG<output id="o_kr"></output><input type="range" id="p_kr" min="2" max="3" step="1"></label>
+  <label>Treppe Ø<output id="o_stair"></output><input type="range" id="p_stair" min="1.4" max="2" step="0.05"></label>
+  <label>Aufbau Höhe (Annahme)<output id="o_auf"></output><input type="range" id="p_auf" min="1.8" max="2.4" step="0.05"></label>
+  <label>Geländer<output id="o_rail"></output><input type="range" id="p_rail" min="0.9" max="1.1" step="0.05"></label>
+  <label>Keller Ø (Annahme)<output id="o_kel"></output><input type="range" id="p_kel" min="8" max="16" step="0.1"></label>
+  <h3>Sonnensegel</h3>
+  <label class="ck"><input type="checkbox" id="p_sail"> Sonnensegel zeigen</label>
+  <label>Durchhang<output id="o_sag"></output><input type="range" id="p_sag" min="0" max="0.5" step="0.05"></label>
+  <h3>Kennwerte</h3>
+  <p class="note" id="note"></p>
+  <div class="row"><span class="note">Werte ohne Quelle sind Annahmen.</span><button id="pReset" type="button">Standard</button></div>
+ </form>
+ <section class="tp" id="tp_cost" role="tabpanel" aria-labelledby="t_cost" hidden>
+  <div class="ctot"><span>Gesamtkosten inkl. Reserve</span><b id="cTot">–</b><span id="cSplit"></span><div class="split" id="cBar"></div></div>
+  <div id="cList"></div>
+  <a class="note" href="kosten.html" style="color:var(--acc)">Detail-Rechner: Grundstück, Bewilligung, Vorgangsmodell</a>
+ </section>
+ <section class="tp" id="tp_plan" role="tabpanel" aria-labelledby="t_plan" hidden>
+  <button type="button" id="bPlanModal" class="full">Finanzierung und Grundstück</button>
+  <details class="sec" open><summary>Score <span id="scTot"></span></summary><div class="gauges" id="gauges"></div></details>
+  <details class="sec" open><summary>Missionen <span id="msCnt"></span></summary><ul class="ms" id="missions"></ul><div class="bdg" id="badges" aria-label="Abzeichen"></div></details>
+  <details class="sec"><summary>Sonne</summary>
+   <label class="ck"><input type="checkbox" id="q_sun"> In 3D zeigen</label>
+   <div class="pg2"><label>Datum<input type="date" id="q_date"></label><label>Nord ° (Annahme)<input type="number" class="pi" id="q_north" min="0" max="359" step="5" inputmode="numeric"></label></div>
+   <label>Uhrzeit<output id="o_time"></output><input type="range" id="q_time" min="4" max="22" step="0.25"></label>
+   <p class="note" id="sunTxt"></p></details>
+  <details class="sec"><summary>Energie</summary>
+   <div class="pg2"><label>Verbrauch kWh/Jahr (Annahme)<input type="number" class="pi" id="q_kwh" min="0" step="100" inputmode="numeric"></label><label>Budget-Ziel CHF<input type="number" class="pi" id="q_budget" min="0" step="1000" inputmode="numeric"></label></div>
+   <dl class="kv" id="energy"></dl>
+   <p class="note">950 kWh/kWp (BFE). Nur Jahresbilanz, ohne Winter und Speicher.</p></details>
+  <details class="sec"><summary>Bewilligung <span id="pmMini"></span></summary>
+   <div class="pg2"><label>Bauzone<select id="q_zone"><option value="unklar">unklar</option><option value="ja">ja</option><option value="nein">nein</option><option value="wald">Wald</option></select></label><label>Max. Höhe m<input type="number" class="pi" id="q_maxH" min="0" step="0.1" placeholder="Gemeinde"></label><label>Max. Grundfläche m²<input type="number" class="pi" id="q_maxA" min="0" step="1" placeholder="Gemeinde"></label></div>
+   <div class="amp" id="permit" aria-live="polite"></div>
+   <p class="note">Werte aus dem Zonenplan. Keine Rechtsauskunft.</p></details>
+  <details class="sec"><summary>Varianten <span id="varNote"></span></summary>
+   <button type="button" id="vSave" class="full">Aktuellen Stand speichern</button><div id="varTab"></div></details>
+  <details class="sec"><summary>Bauherren-Reise <span id="stCnt"></span></summary>
+   <div class="prog"><i id="stBar"></i></div><ol class="steps2" id="steps"></ol></details>
+  <details class="sec"><summary>Exporte</summary>
+   <div class="exp"><button type="button" data-x="png">PNG</button><button type="button" data-x="pdf">PDF</button><button type="button" data-x="svg">SVG</button><button type="button" data-x="dxf">DXF (ZIP)</button><button type="button" data-x="csv" class="full">Mengen + Kosten CSV</button></div>
+   <p class="note" id="xMsg" role="status" aria-live="polite">Grundriss 1:100</p></details>
+ </section>
 </aside>
 
+<nav class="hud bar" aria-label="Kamera">
+ <div class="seg box" id="views"><button data-v="ecke">Ecke</button><button data-v="front">Zufahrt</button><button data-v="nah">Terrasse</button><button data-v="dach">Dach</button><button data-v="keller">Keller</button><button data-v="oben">Plan</button><button data-v="walk">Begehung</button></div>
+ <div class="seg box"><button id="zIn" aria-label="Hineinzoomen">+</button><button id="zOut" aria-label="Herauszoomen">−</button></div>
+</nav>
+
+<div class="hud box" id="toast" role="status" aria-live="polite"></div>
+<div class="hud box" id="walkUi" hidden aria-label="Begehung">
+ <p id="wInfo"></p>
+ <div class="wr" id="wLv" role="group" aria-label="Ebene"></div>
+ <div class="wr"><button type="button" data-m="l" aria-label="Nach links drehen">⟲</button><button type="button" data-m="f" aria-label="Vorwärts">▲</button><button type="button" data-m="b" aria-label="Rückwärts">▼</button><button type="button" data-m="r" aria-label="Nach rechts drehen">⟳</button><button type="button" id="wExit">Begehung beenden</button></div>
+ <p class="note">Ziehen: umschauen · Pfeile/WASD: gehen · i: Info</p>
+</div>
 <script>setTimeout(()=>{const lt=document.getElementById('lt');if(!window.__ok&&lt)lt.textContent='3D konnte nicht geladen werden. Seite neu laden oder WebGL im Browser aktivieren.'},20000)</script>
 <script type="module">
 import {start} from './js/ui.js';

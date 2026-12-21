@@ -6,10 +6,9 @@ import {$,QS,TEST,LAYOUTS,DEF,P,VIEWS,state,reduce,LED_PRESETS,migrateParams} fr
 import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmrem,env,sun,QUAL} from './scene.js';
 import {mat,applyGlass} from './materials.js';
 import {assetsSettled,hdri,hdriEve} from './assets.js';
-import {build,updateRefl,applyLevels,lamps,leds,dims,house,kellerC} from './house.js';
-import {metrics} from './metrics.js';
-// Kostenlogik ist shared mit kosten.html (Phase 3, Datenmodell): eine Quelle.
-import {D,chf,calc as calcAll} from './costs.js';
+import {build,updateRefl,applyLevels,lamps,leds,dims,house,kellerC,site} from './house.js';
+import {initSidebar,syncAll,sync,renderAreas,renderCost} from './sidebar.js';
+import {initPlan,renderPlan,sunNow,walkStart,walkTick,walking,onBuild,badge,planExport,planImport,PLAN_DEF} from './plan.js';
 
 // Kamera
 let tw=null;
@@ -51,9 +50,13 @@ function applyLight(){
  // Alle Nacht-Werte sind Annahmen und per Screenshot nachjustiert.
  // Nacht: Sonnenstand für den Sky-Shader unter dem Horizon (dunkler Himmel),
  // das Mondlicht als DirectionalLight kommt separat von oben (kühl, schwach).
+ // Sonnenstudie (Planung): Sonnenstand aus Datum, Uhrzeit, Standort; daraus Tag/Abend/Nacht.
+ let sv=null;if(state.plan?.sun){sv=sunNow();state.night=sv.elevation<=-1;state.eve=!state.night&&sv.elevation<10}
  const n=state.night,e=state.eve,el=n?-12:e?5:38,az=(e||n)?250:150;
  const moon=new THREE.Vector3().setFromSphericalCoords(1,THREE.MathUtils.degToRad(50),THREE.MathUtils.degToRad(250));
  sun.setFromSphericalCoords(1,THREE.MathUtils.degToRad(90-el),THREE.MathUtils.degToRad(az));
+ if(sv&&!n)sun.copy(sv.v.y<.02?new THREE.Vector3(sv.v.x,.02,sv.v.z).normalize():sv.v);
+ if(n)badge('nacht');
  for(const s of[sky,envSky]){const u=s.material.uniforms;u.turbidity.value=n?10:e?8:4;u.rayleigh.value=n?.6:e?2.6:1.2;u.mieCoefficient.value=n?.002:e?.008:.004;u.mieDirectionalG.value=.85;u.sunPosition.value.copy(sun)}
  // PMREM-Fallback (ohne HDRI, z.B. claude.ai-Vorschau): die envSky-Box liegt
  // bei halber Kante 1000, die Default-far 100 von fromScene schneide sie weg
@@ -78,70 +81,46 @@ function applyLight(){
 }
 
 
-// UI
-function sync(){
- $('lay').querySelectorAll('button').forEach(b=>{const on=b.dataset.l===state.layout;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
- for(const [id,k] of[['bEve','eve'],['bNight','night'],['bMir','mirror'],['bDim','dims'],['bAuto','auto']]){$(id).classList.toggle('on',state[k]);$(id).setAttribute('aria-pressed',state[k])}
- $('lev').querySelectorAll('button').forEach(b=>{const on=!!state.levels[b.dataset.k];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
- controls.autoRotate=state.auto;dims.visible=state.dims;
-}
-// Ebenen (A12): Toggles ohne Rebuild - applyLevels() schaltet Sichtbarkeit
-// und Ghost-Material direkt um.
-$('lev').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;state.levels[k]=!state.levels[k];applyLevels();sync();dirty=true});
-$('lay').addEventListener('click',e=>{const l=e.target.closest('button')?.dataset.l;if(!l||l===state.layout)return;state.layout=l;build();applyLight();sync();syncPar();if(!$('cost').hidden)renderCost()});
-$('views').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v)go(v)});
-$('bEve').onclick=()=>{state.eve=!state.eve;if(state.eve)state.night=false;applyLight();sync()};
-$('bNight').onclick=()=>{state.night=!state.night;if(state.night)state.eve=false;applyLight();sync()};
-$('bMir').onclick=()=>{state.mirror=!state.mirror;applyGlass();sync()};
-$('bDim').onclick=()=>{state.dims=!state.dims;sync()};
-$('bAuto').onclick=()=>{state.auto=!state.auto;sync()};
+// Verdrahtung Seitenleiste und Planung (keine Importe zurück nach ui.js)
+let rb=0;
+function rebuildNow(){build();applyLight();renderAreas();renderCost();onBuild()}
+const app={
+ scene,camera,controls,renderer,
+ sitePath:()=>site.path,
+ rebuild:()=>{cancelAnimationFrame(rb);rb=requestAnimationFrame(rebuildNow)},rebuildNow,
+ light:()=>applyLight(),
+ lightChanged:manual=>{if(manual&&state.plan.sun){state.plan.sun=false;try{localStorage.setItem('th3d-plan',JSON.stringify(state.plan))}catch{}$('q_sun').checked=false}applyLight();sync()},
+ glass:()=>{applyGlass();dirty=true},dims:()=>{dims.visible=state.dims;dirty=true},auto:()=>{controls.autoRotate=state.auto;dirty=true},
+ levels:()=>{applyLevels();dirty=true},peek:k=>{applyLevels(k);dirty=true},
+ setDims:v=>{dims.visible=v;dirty=true},stopTween:()=>{tw=null},invalidate:()=>{dirty=true},
+ afterSync:()=>{controls.autoRotate=state.auto&&!walking();dims.visible=state.dims&&!walking()},afterWalk:()=>sync(),
+ onCost:()=>renderPlan(),badge,
+ planExport,planImport,
+ rayTargets:()=>[house,...scene.children.filter(o=>o.isInstancedMesh)],
+ snapshotPNG:()=>{renderNow();const b=atob(renderer.domElement.toDataURL('image/png').split(',')[1]);return Uint8Array.from(b,c=>c.charCodeAt(0))}
+};
+$('views').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v==='walk')walkStart();else if(v)go(v)});
 $('zIn').onclick=()=>zoom(.8);$('zOut').onclick=()=>zoom(1.25);
 controls.addEventListener('start',()=>{tw=null});
 controls.addEventListener('change',()=>{dirty=true});
-const PF={rh:v=>v.toFixed(2)+' m',kr:v=>(v==2?'0.50':'2.25')+' m',stair:v=>v.toFixed(2)+' m',auf:v=>v.toFixed(2)+' m',kel:v=>v.toFixed(2)+' m',rail:v=>v.toFixed(2)+' m',sag:v=>v.toFixed(2)+' m'};
-function syncPar(){for(const k in PF){$('p_'+k).value=P[k];const o=$('o_'+k);o.textContent=PF[k](+P[k]);o.classList.toggle('warn',k==='stair'&&P.stair<1.8);if(k==='stair')o.title=P.stair<1.8?'Unter 1.80 m: nur als Nebentreppe empfohlen':''}$('p_sail').checked=P.sail;const t=state.layout==='bridge';['p_kr','p_stair','p_auf','p_rail','p_sag','p_sail'].forEach(i=>$(i).disabled=!t)}
-let rb=0;function rebuild(){cancelAnimationFrame(rb);rb=requestAnimationFrame(()=>{build();applyLight();if(!$('cost').hidden)renderCost()})}
-$('pp').addEventListener('input',e=>{const id=e.target.id.slice(2);if(id==='sail')P.sail=e.target.checked;else if(id in PF)P[id]=+e.target.value;syncPar();rebuild()});
-$('pReset').onclick=()=>{Object.assign(P,DEF);syncPar();rebuild()};
-$('bPar').onclick=()=>{const p=$('pp'),o=p.hidden;p.hidden=!o;$('bPar').classList.toggle('on',o);$('bPar').setAttribute('aria-expanded',o)};
-// LED-Regler (A11): Presets, freier Farbwähler, Helligkeitsfaktor.
-function syncLedUi(){$('p_ledColor').value=state.led.color;$('p_ledInt').value=state.led.int;$('o_ledInt').textContent=(+state.led.int).toFixed(2);$('ledPre').querySelectorAll('button').forEach(b=>b.classList.toggle('on',LED_PRESETS[b.dataset.p]===state.led.color))}
-$('ledPre').addEventListener('click',e=>{const b=e.target.closest('button')?.dataset.p;if(!b)return;state.led.preset=b;state.led.color=LED_PRESETS[b];syncLedUi();applyLight()});
-$('p_ledColor').addEventListener('input',e=>{state.led.color=e.target.value;state.led.preset='';syncLedUi();applyLight()});
-$('p_ledInt').addEventListener('input',e=>{state.led.int=+e.target.value;syncLedUi();applyLight()});
-
-// Kosten-Sidebar (A13): Gruppen und Total aus costs.js (calc ueber die
-// Default-Werte D), Mengen aus metrics.js, Split Belegt/Annahmen. Editieren
-// bleibt kosten.html; hier steht der Stand der Annahmen plus die Geometrie-
-// mengen der aktuellen Konfiguration.
-const CHL={'Wasser und Abwasser':'pipes','Strom (Insel)':'pipes'};
-function renderCost(){
- const r=calcAll(D),mt=metrics(P,state);
- const rows=r.grp.map(([n,x])=>`<div class="crow"${CHL[n]?` data-hl="${CHL[n]}"`:''}><span>${n}</span><b>${chf(x)}</b></div>`).join('');
- const mrows=[['Grundfläche',mt.area+' m²'],['Glas (Näherung)',mt.glass.toFixed(1)+' m²'],['Dielen (Näherung)',mt.deck.toFixed(1)+' m²'],['Geländer (Näherung)',mt.rail.toFixed(1)+' m'],['Kellervolumen',mt.cellarVol.toFixed(1)+' m³']];
- $('cTot').textContent=chf(r.tot);
- $('cBody').innerHTML=rows+'<div class="csep"></div>'+mrows.map(([n,x])=>`<div class="crow"><span>${n}</span><b>${x}</b></div>`).join('')+'<div class="csep"></div><div class="crow"><span>Belegt: '+chf(r.q)+'</span><span>Annahmen: '+chf(r.ann)+'</span></div>';
-}
-// Hover/Auswahl (A13): Zeigen auf Wasser/Abwasser oder Strom blendet die
-// Anlagenebene (Brunnen, Leitungen, PV) als Ghost ein; Verlassen schaltet
-// zurueck auf den Toggle-Zustand. Fundamente sind nicht modelliert.
-$('cBody').onpointerover=e=>{const g=e.target.closest('[data-hl]');if(!g||!g.dataset.hl)return;state.levels[g.dataset.hl]=true;applyLevels();sync();dirty=true};
-$('cBody').onpointerout=e=>{const g=e.target.closest('[data-hl]');if(!g||!g.dataset.hl)return;state.levels[g.dataset.hl]=false;applyLevels();sync();dirty=true};
-$('bCost').onclick=()=>{const c=$('cost'),o=c.hidden;c.hidden=!o;$('bCost').classList.toggle('on',o);$('bCost').setAttribute('aria-expanded',o);if(o)renderCost();else{state.levels.pipes=false;applyLevels();sync();dirty=true}};
-$('cClose').onclick=()=>$('bCost').click();
-
+let lastH='';
+function scaleHint(){const t=$('scale').textContent;if(t===lastH)return;lastH=t;const r=+t.slice(2).replace(/\D/g,'');const h=`Massstab ${t}: 1 cm am Bildschirm entspricht etwa ${(r/100).toLocaleString('de-CH',{maximumFractionDigits:2})} m in echt, gemessen in der Bildmitte. Ändert sich beim Zoomen; genau nur bei 96 dpi.`;$('sclBox').title=h;$('sclNote').textContent=h}
 
 function start(d){
  if(TEST)d=null;
  if(d&&typeof d==='object'){const{p,...r}=d;Object.assign(state,r);if(p)Object.assign(P,migrateParams(p))}
  state.p=P;
  if(!LAYOUTS[state.layout])state.layout='bridge';
- if(TEST)Object.assign(state,{layout:'bridge',eve:false,night:false,mirror:true,dims:true,auto:false}),Object.assign(P,DEF);
- // Test-Presets (Schritt 21): ?s=<json> setzt state-Felder NACH dem harten
- // Reset (night, levels); cost:true oeffnet zusaetzlich die Kosten-Sidebar.
- if(TEST){const s=QS.get('s');if(s){try{const o=JSON.parse(s);if(o.cost)$('bCost').click();delete o.cost;Object.assign(state,o)}catch(e){}}}
- syncPar();syncLedUi();
- resize();build();applyLight();sync();
+ if(!['view','bau','cost','plan'].includes(state.tab))state.tab='view';
+ try{const nm=localStorage.getItem('th3d-name');if(nm!==null&&!d?.name)state.name=nm}catch{}
+ if(typeof state.name!=='string')state.name='Tiny House im Wald';
+ if(TEST)Object.assign(state,{layout:'bridge',eve:false,night:false,mirror:true,dims:true,auto:false,side:false,tab:'view',name:'Tiny House im Wald',plan:null}),Object.assign(P,DEF);
+ // Test-Presets: ?s=<json> setzt state-Felder NACH dem harten Reset; cost:true öffnet die Kosten in der Seitenleiste.
+ if(TEST){const s=QS.get('s');if(s){try{const o=JSON.parse(s);if(o.cost){state.side=true;state.tab='cost'}delete o.cost;Object.assign(state,o)}catch(e){}}}
+ initSidebar(app);initPlan(app);
+ if(TEST)state.plan={...PLAN_DEF,steps:{},badges:{},variants:[],seen:{}};
+ resize();build();applyLight();renderAreas();renderCost();syncAll();
+
  if(TEST){
   // Genau ein Frame nach allen Assets und Fonts: kein Loop, kein Tween, keine Damping-Reste
   const k=VIEWS[QS.get('view')]?QS.get('view'):'ecke';
@@ -166,8 +145,9 @@ function start(d){
  // Benutzereingabe oder dirty-Flag - im Stillstand bleibt die GPU idle.
  renderer.setAnimationLoop(now=>{
   if(tw){let t=Math.min(1,(now-tw.s)/900);t=t<.5?2*t*t:1-((-2*t+2)**2)/2;camera.position.lerpVectors(tw.p0,tw.p1,t);controls.target.lerpVectors(tw.t0,tw.t1,t);if(t>=1)tw=null;dirty=true}
-  const moved=controls.update();
-  if(dirty||moved){dirty=false;renderNow();labels.render(scene,camera);scaleTxt()}
+  if(walking()&&walkTick(now))dirty=true;
+  const moved=walking()?false:controls.update();
+  if(dirty||moved||(state.auto&&!walking())){dirty=false;renderNow();labels.render(scene,camera);scaleTxt();scaleHint()}
   if(first){first=false;window.__ok=1;const l=$('load');l.style.opacity=0;setTimeout(()=>l.remove(),500)}
  });
 }
