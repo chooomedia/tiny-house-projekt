@@ -58,5 +58,5 @@ createServer(async (req, res) => {
   }
   throw e;
 }).listen(PORT, HOST, () => {
-  console.log(`http://${HOST}:${PORT}/index.html  (artifact.html, kosten.html)${OFFLINE ? '  offline: node_modules' : ''}`);
+  console.log(`http://${HOST}:${PORT}/index.html  (kosten.html, planung.html)${OFFLINE ? '  offline: node_modules' : ''}`);
 });

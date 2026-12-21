@@ -43,7 +43,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / 'tools' / 'shots'
 BASELINES = ROOT / 'tools' / 'baselines'
 # Presets: (Name fuer Datei/Baseline, View, zusaetzliche QS-Parameter).
-# Die Zustands-Presets (nacht, keller, kosten) nutzen den ?s=-Mechanismus
+# Die Zustands-Presets (nacht, keller, kosten, planung) nutzen den ?s=-Mechanismus
 # (ui.js TEST-Zweig): JSON mit state-Feldern, cost:true oeffnet die Sidebar.
 PRESETS = [
     ('ecke', 'ecke', ''),
@@ -54,6 +54,7 @@ PRESETS = [
     ('keller', 'keller', '&s=' + json.dumps({'levels': {'cellar': True, 'tech': True, 'pipes': True}})),
     ('dach', 'dach', ''),
     ('kosten', 'ecke', '&s=' + json.dumps({'cost': True})),
+    ('planung', 'ecke', '&s=' + json.dumps({'side': True, 'tab': 'plan'})),
 ]
 VIEWPORT = {'width': 1280, 'height': 760}
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',

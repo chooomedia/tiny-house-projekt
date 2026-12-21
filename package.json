@@ -14,7 +14,7 @@
     "gate": ".venv/bin/python tools/shot.py",
     "gate:baseline": ".venv/bin/python tools/shot.py --update-baseline",
     "gate:self-check": ".venv/bin/python tools/shot.py --self-check",
-    "smoke": ".venv/bin/python tools/artifact-smoke.py",
+    "smoke": ".venv/bin/python tools/ui-smoke.py",
     "audit": ".venv/bin/python tools/audit-assets.py",
     "licenses": "node tools/licenses.mjs",
     "test": "node --test tests/*.test.mjs",
