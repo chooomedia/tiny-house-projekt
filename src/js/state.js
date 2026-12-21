@@ -11,8 +11,14 @@ export const LAYOUTS={bridge:1,l:1,one:1};
 // Keller-Ø des Technikkellers (aus dem Inhalt abgeleitet: Haustechnik + Spindelfuß +
 // Bewegungsfläche, Annahme; docs/research/keller.md - Schacht bleibt unter Grund,
 // Regler 2.2-3.4 m als Annahme), Geländer, Sonnensegel
-export const DEF={h:2.9,kr:2,stair:1.8,auf:2,kel:2.6,rail:1,sail:true,sag:.25};
+// Boden + Dach (Boden 0.25, Dach 0.30, Annahme): Modulhoehe = lichte Hoehe + SLAB.
+export const SLAB=.55;
+export const DEF={rh:2.35,kr:2,stair:1.8,auf:2,kel:2.6,rail:1,sail:true,sag:.25};
 export const P={...DEF};
+// Migration alter Snapshots (Phase 4, Schritt 2): altes Modulhoehe-Feld h in
+// lichte Hoehe rh uebersetzen (rh = h - SLAB, auf die Slider-Grenzen begrenzt);
+// h verwerfen.
+export function migrateParams(p){const o={...p};if(o.h!=null&&o.rh==null)o.rh=Math.min(4,Math.max(2.05,o.h-SLAB));delete o.h;return o}
 // Ansichten: p = Kamera-Position, t = Kontroll-Ziel (Welt-Koordinaten, das
 // Haus ist um den Ursprung zentriert). keller/dach sind Test-Presets
 // (Schritt 21): keller zeigt den Technikkeller mit Ghost-Ebenen, dach die

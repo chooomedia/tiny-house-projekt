@@ -2,7 +2,7 @@
 // applyLight wohnt hier, weil es Szene, Assets, Haus und Materialien beruehrt -
 // jeder andere Platz im Modulgraphen wuerde einen Zyklus erzeugen.
 import * as THREE from 'three';
-import {$,QS,TEST,LAYOUTS,DEF,P,VIEWS,state,reduce,LED_PRESETS} from './state.js';
+import {$,QS,TEST,LAYOUTS,DEF,P,VIEWS,state,reduce,LED_PRESETS,migrateParams} from './state.js';
 import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmrem,env,sun,QUAL} from './scene.js';
 import {mat,applyGlass} from './materials.js';
 import {assetsSettled,hdri,hdriEve} from './assets.js';
@@ -96,7 +96,7 @@ $('bAuto').onclick=()=>{state.auto=!state.auto;sync()};
 $('zIn').onclick=()=>zoom(.8);$('zOut').onclick=()=>zoom(1.25);
 controls.addEventListener('start',()=>{tw=null});
 controls.addEventListener('change',()=>{dirty=true});
-const PF={h:v=>v.toFixed(2)+' m',kr:v=>(v==2?'0.50':'2.25')+' m',stair:v=>v.toFixed(2)+' m',auf:v=>v.toFixed(2)+' m',kel:v=>v.toFixed(2)+' m',rail:v=>v.toFixed(2)+' m',sag:v=>v.toFixed(2)+' m'};
+const PF={rh:v=>v.toFixed(2)+' m',kr:v=>(v==2?'0.50':'2.25')+' m',stair:v=>v.toFixed(2)+' m',auf:v=>v.toFixed(2)+' m',kel:v=>v.toFixed(2)+' m',rail:v=>v.toFixed(2)+' m',sag:v=>v.toFixed(2)+' m'};
 function syncPar(){for(const k in PF){$('p_'+k).value=P[k];const o=$('o_'+k);o.textContent=PF[k](+P[k]);o.classList.toggle('warn',k==='stair'&&P.stair<1.8);if(k==='stair')o.title=P.stair<1.8?'Unter 1.80 m: nur als Nebentreppe empfohlen':''}$('p_sail').checked=P.sail;const t=state.layout==='bridge';['p_kr','p_stair','p_auf','p_rail','p_sag','p_sail'].forEach(i=>$(i).disabled=!t)}
 let rb=0;function rebuild(){cancelAnimationFrame(rb);rb=requestAnimationFrame(()=>{build();applyLight();if(!$('cost').hidden)renderCost()})}
 $('pp').addEventListener('input',e=>{const id=e.target.id.slice(2);if(id==='sail')P.sail=e.target.checked;else if(id in PF)P[id]=+e.target.value;syncPar();rebuild()});
@@ -131,7 +131,7 @@ $('cClose').onclick=()=>$('bCost').click();
 
 function start(d){
  if(TEST)d=null;
- if(d&&typeof d==='object'){const{p,...r}=d;Object.assign(state,r);if(p)Object.assign(P,p)}
+ if(d&&typeof d==='object'){const{p,...r}=d;Object.assign(state,r);if(p)Object.assign(P,migrateParams(p))}
  state.p=P;
  if(!LAYOUTS[state.layout])state.layout='bridge';
  if(TEST)Object.assign(state,{layout:'bridge',eve:false,night:false,mirror:true,dims:true,auto:false}),Object.assign(P,DEF);

@@ -4,7 +4,7 @@
 // ersetzbar.
 import * as THREE from 'three';
 import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
-import {$,P,state,M} from './state.js';
+import {$,P,state,M,SLAB} from './state.js';
 import {scene,cubeCam,renderer,MOB} from './scene.js';
 import {mat,boardUV,BOARD} from './materials.js';
 import {metrics,KEL_T} from './metrics.js';
@@ -41,7 +41,7 @@ const minus=(a,b,cuts)=>{let segs=[[a,b]];for(const [c0,c1] of cuts)segs=segs.fl
 
 // m: {x,z,lv,r, cut:{0:[[a,b]],1:[...]}, open:[0|1], glassEnds, solid:[side], holeF, holeR, door, wet}
 function moduleMesh(m){
- const H=P.h,g=new THREE.Group(),gh=H-.55,gy=.25+gh/2;
+ const H=P.rh+SLAB,g=new THREE.Group(),gh=H-.55,gy=.25+gh/2;
  g.add(slab(L,W,.25,0,mat.frame,m.holeF),slab(L,W,.3,H-.3,mat.frame,m.holeR));
  // Dachterrasse (A8): begehbarer Lärche-Belag auf dem C-Dach um Aufbau und
  // Treppendurchbruch (Loch = Dachdurchbruch). Die UVs werden getauscht und auf
@@ -123,7 +123,7 @@ export function build(){
  // Die Level-Groups überleben den Clear nur als Referenzen; Kinder und
  // Anhängung werden frisch aufgebaut.
  for(const k in layers){layers[k].clear();house.add(layers[k])}
- const H=P.h,lay=state.layout,mods=[],R=P.stair/2,top=lay==='bridge';
+ const H=P.rh+SLAB,lay=state.layout,mods=[],R=P.stair/2,top=lay==='bridge';
  const sx=.2+R,sz=1.35+R,hole={r:R+.06};
  let info='';
  if(lay==='one')mods.push({x:0,z:0,lv:0,r:0,wet:true});
@@ -291,7 +291,7 @@ export function build(){
 // Zentrierung), layoutabhaengig. bridge/L: x 0..L, z 0..L+W; Einzel: 7 x 3.
 // Die C-Auskragung (z0) bleibt in der BBox, weil sie reale Gebaedeflaeche ist.
 function buildingBox(){
- const lay=state.layout,top=lay==='bridge',H=P.h;
+ const lay=state.layout,top=lay==='bridge',H=P.rh+SLAB;
  return new THREE.Box3(V3(0,0,top?3-BAY*P.kr:0),V3(L,top?2*H+P.auf+.05:H+.05,lay==='one'?W:L+W));
 }
 function buildDims(bb){

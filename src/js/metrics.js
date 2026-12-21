@@ -4,7 +4,7 @@
 // Die Flaechen sind NAEHERUNGEN mit Annahme-Kommentar - sie zeigen dem Nutzer,
 // was aus seiner Konfiguration folgt, und sind in der Sidebar als Annahme
 // gekennzeichnet; verbindlich sind immer die Masse der Offerte.
-import {M} from './state.js';
+import {M,SLAB} from './state.js';
 const {L,W}=M;
 // Keller-Tiefe (licht) als Annahme (F2, docs/research/keller.md): house.js
 // importiert diese Konstante, damit Geometrie und Mengen dieselbe Quelle haben.
@@ -12,7 +12,7 @@ export const KEL_T=2.2;
 export function metrics(P,state){
  const lay=state.layout;
  const mods=lay==='one'?1:lay==='l'?2:3;
- const H=P.h,gh=H-.55,F=.14,BAY=L/4,R=P.stair/2,top=lay==='bridge';
+ const H=P.rh+SLAB,gh=H-.55,F=.14,BAY=L/4,R=P.stair/2,top=lay==='bridge';
  const area=mods*L*W;
  // Glas (Naeherung): Fassade je Glas-Modul 2 Laengsseiten (L-2F) x gh plus
  // Endflaechen (glassEnds) 2 x (W-2F) x gh; dazu Aufbau-Zylinder und
