@@ -16,7 +16,8 @@
     "gate:self-check": ".venv/bin/python tools/shot.py --self-check",
     "smoke": ".venv/bin/python tools/artifact-smoke.py",
     "audit": ".venv/bin/python tools/audit-assets.py",
-    "licenses": "node tools/licenses.mjs"
+    "licenses": "node tools/licenses.mjs",
+    "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "postprocessing": "6.39.6",
