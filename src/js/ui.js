@@ -7,6 +7,9 @@ import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmre
 import {mat,applyGlass} from './materials.js';
 import {assetsSettled,hdri,hdriEve} from './assets.js';
 import {build,updateRefl,applyLevels,lamps,leds,dims} from './house.js';
+import {metrics} from './metrics.js';
+// Kostenlogik ist shared mit kosten.html (Phase 3, Datenmodell): eine Quelle.
+import {D,chf,calc as calcAll} from './costs.js';
 
 // Kamera
 let tw=null;
@@ -83,7 +86,7 @@ function sync(){
 // Ebenen (A12): Toggles ohne Rebuild - applyLevels() schaltet Sichtbarkeit
 // und Ghost-Material direkt um.
 $('lev').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;state.levels[k]=!state.levels[k];applyLevels();sync();dirty=true});
-$('lay').addEventListener('click',e=>{const l=e.target.closest('button')?.dataset.l;if(!l||l===state.layout)return;state.layout=l;build();applyLight();sync();syncPar()});
+$('lay').addEventListener('click',e=>{const l=e.target.closest('button')?.dataset.l;if(!l||l===state.layout)return;state.layout=l;build();applyLight();sync();syncPar();if(!$('cost').hidden)renderCost()});
 $('views').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v)go(v)});
 $('bEve').onclick=()=>{state.eve=!state.eve;if(state.eve)state.night=false;applyLight();sync()};
 $('bNight').onclick=()=>{state.night=!state.night;if(state.night)state.eve=false;applyLight();sync()};
@@ -95,7 +98,7 @@ controls.addEventListener('start',()=>{tw=null});
 controls.addEventListener('change',()=>{dirty=true});
 const PF={h:v=>v.toFixed(2)+' m',kr:v=>(v==2?'0.50':'2.25')+' m',stair:v=>v.toFixed(2)+' m',auf:v=>v.toFixed(2)+' m',kel:v=>v.toFixed(2)+' m',rail:v=>v.toFixed(2)+' m',sag:v=>v.toFixed(2)+' m'};
 function syncPar(){for(const k in PF){$('p_'+k).value=P[k];const o=$('o_'+k);o.textContent=PF[k](+P[k]);o.classList.toggle('warn',k==='stair'&&P.stair<1.8);if(k==='stair')o.title=P.stair<1.8?'Unter 1.80 m: nur als Nebentreppe empfohlen':''}$('p_sail').checked=P.sail;const t=state.layout==='bridge';['p_kr','p_stair','p_auf','p_rail','p_sag','p_sail'].forEach(i=>$(i).disabled=!t)}
-let rb=0;function rebuild(){cancelAnimationFrame(rb);rb=requestAnimationFrame(()=>{build();applyLight()})}
+let rb=0;function rebuild(){cancelAnimationFrame(rb);rb=requestAnimationFrame(()=>{build();applyLight();if(!$('cost').hidden)renderCost()})}
 $('pp').addEventListener('input',e=>{const id=e.target.id.slice(2);if(id==='sail')P.sail=e.target.checked;else if(id in PF)P[id]=+e.target.value;syncPar();rebuild()});
 $('pReset').onclick=()=>{Object.assign(P,DEF);syncPar();rebuild()};
 $('bPar').onclick=()=>{const p=$('pp'),o=p.hidden;p.hidden=!o;$('bPar').classList.toggle('on',o);$('bPar').setAttribute('aria-expanded',o)};
@@ -104,6 +107,26 @@ function syncLedUi(){$('p_ledColor').value=state.led.color;$('p_ledInt').value=s
 $('ledPre').addEventListener('click',e=>{const b=e.target.closest('button')?.dataset.p;if(!b)return;state.led.preset=b;state.led.color=LED_PRESETS[b];syncLedUi();applyLight()});
 $('p_ledColor').addEventListener('input',e=>{state.led.color=e.target.value;state.led.preset='';syncLedUi();applyLight()});
 $('p_ledInt').addEventListener('input',e=>{state.led.int=+e.target.value;syncLedUi();applyLight()});
+
+// Kosten-Sidebar (A13): Gruppen und Total aus costs.js (calc ueber die
+// Default-Werte D), Mengen aus metrics.js, Split Belegt/Annahmen. Editieren
+// bleibt kosten.html; hier steht der Stand der Annahmen plus die Geometrie-
+// mengen der aktuellen Konfiguration.
+const CHL={'Wasser und Abwasser':'pipes','Strom (Insel)':'pipes'};
+function renderCost(){
+ const r=calcAll(D),mt=metrics(P,state);
+ const rows=r.grp.map(([n,x])=>`<div class="crow"${CHL[n]?` data-hl="${CHL[n]}"`:''}><span>${n}</span><b>${chf(x)}</b></div>`).join('');
+ const mrows=[['Grundfläche',mt.area+' m²'],['Glas (Näherung)',mt.glass.toFixed(1)+' m²'],['Dielen (Näherung)',mt.deck.toFixed(1)+' m²'],['Geländer (Näherung)',mt.rail.toFixed(1)+' m'],['Kellervolumen',mt.cellarVol.toFixed(1)+' m³']];
+ $('cTot').textContent=chf(r.tot);
+ $('cBody').innerHTML=rows+'<div class="csep"></div>'+mrows.map(([n,x])=>`<div class="crow"><span>${n}</span><b>${x}</b></div>`).join('')+'<div class="csep"></div><div class="crow"><span>Belegt: '+chf(r.q)+'</span><span>Annahmen: '+chf(r.ann)+'</span></div>';
+}
+// Hover/Auswahl (A13): Zeigen auf Wasser/Abwasser oder Strom blendet die
+// Anlagenebene (Brunnen, Leitungen, PV) als Ghost ein; Verlassen schaltet
+// zurueck auf den Toggle-Zustand. Fundamente sind nicht modelliert.
+$('cBody').onpointerover=e=>{const g=e.target.closest('[data-hl]');if(!g||!g.dataset.hl)return;state.levels[g.dataset.hl]=true;applyLevels();sync();dirty=true};
+$('cBody').onpointerout=e=>{const g=e.target.closest('[data-hl]');if(!g||!g.dataset.hl)return;state.levels[g.dataset.hl]=false;applyLevels();sync();dirty=true};
+$('bCost').onclick=()=>{const c=$('cost'),o=c.hidden;c.hidden=!o;$('bCost').classList.toggle('on',o);$('bCost').setAttribute('aria-expanded',o);if(o)renderCost();else{state.levels.pipes=false;applyLevels();sync();dirty=true}};
+$('cClose').onclick=()=>$('bCost').click();
 
 
 function start(d){

@@ -20,7 +20,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d120f;color:#f2f5f1;
 #scale{color:var(--acc);font-weight:700;font-variant-numeric:tabular-nums}
 .tl{top:12px;left:12px}.tr{top:12px;right:12px;color:#f2f5f1;text-decoration:none;font-weight:600}
 .bl{left:14px;bottom:86px;font-size:13px;color:rgba(242,245,241,.7)}
-.bar{left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;padding:2px}
+.bar{left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:8px;max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center;overflow-x:auto;scrollbar-width:none;padding:2px}
 .bar::-webkit-scrollbar{display:none}
 .seg{display:flex;flex:none;background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:3px}
 button{font:600 14px Archivo,sans-serif;color:#e7ece6;background:transparent;border:0;border-radius:9px;min-height:44px;min-width:44px;padding:0 13px;cursor:pointer;white-space:nowrap}
@@ -38,7 +38,15 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 .panel .row{display:flex;justify-content:space-between;align-items:center}
 .panel .ck{display:flex;gap:8px}.panel .ck input{width:20px;height:20px;accent-color:var(--acc)}
 @keyframes s{to{transform:rotate(360deg)}}
-@media (max-width:600px){.bl{display:none}.chip{gap:9px;padding:8px 11px}}
+/* Kosten-Sidebar (A13): rechts, einklappbar; mobil wird sie zum Bottom-Sheet
+   (Schritt 20 verfeinert). groups/mengen als Zeilen, Total gross. */
+#cost{max-height:calc(100vh - 150px);overflow:auto}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.crow b{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.crow.link{color:var(--acc);text-decoration:none;font-size:13px}
+.csep{border-top:1px solid rgba(255,255,255,.12);margin:5px 0}
+#cTot{font-size:18px}
+@media (max-width:600px){.bl{display:none}.chip{gap:9px;padding:8px 11px}#cost{right:12px;left:12px;width:auto;bottom:78px;max-height:45vh}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/","postprocessing":"https://cdn.jsdelivr.net/npm/postprocessing@6.39.6/build/index.js"}}</script>
@@ -48,7 +56,6 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 <canvas id="c" aria-label="3D-Ansicht Tiny House im Wald"></canvas>
 
 <div class="hud tl chip"><b id="mods">3 Module</b><span id="area">63 m²</span><span id="scale">1:–</span></div>
-<a class="hud tr chip" href="https://claude.ai/artifact/5n4v1nx3G7x11HSUKHNMD8">Kosten</a>
 <div class="hud bl" id="note"></div>
 
 <form id="pp" class="hud panel" hidden onsubmit="return false">
@@ -70,8 +77,15 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
  <div class="seg" id="lev" aria-label="Ebenen"><button data-k="cellar" aria-pressed="false">Keller</button><button data-k="tech" aria-pressed="false">Technik</button><button data-k="pipes" aria-pressed="false">Leitungen</button><button data-k="drain" aria-pressed="true">Entwässerung</button></div>
  <div class="seg" id="views"><button data-v="ecke">Ecke</button><button data-v="front">Front</button><button data-v="nah">Terrasse</button><button data-v="oben">Plan</button></div>
  <div class="seg"><button id="bPar" aria-expanded="false">Parameter</button></div>
+ <div class="seg"><button id="bCost" aria-expanded="false">Kosten</button></div>
  <div class="seg"><button id="zIn" aria-label="Hineinzoomen">+</button><button id="zOut" aria-label="Herauszoomen">−</button></div>
 </nav>
+
+<aside id="cost" class="hud panel" hidden aria-label="Kosten">
+ <div class="crow"><b id="cTot">CHF –</b><button id="cClose" aria-label="Kosten schliessen">×</button></div>
+ <div id="cBody"></div>
+ <a class="crow link" href="kosten.html">Detail-Rechner: Grundstück, Bewilligung, Vorgangsmodell</a>
+</aside>
 
 <script>setTimeout(()=>{const lt=document.getElementById('lt');if(!window.__ok&&lt)lt.textContent='3D konnte nicht geladen werden. Seite neu laden oder WebGL im Browser aktivieren.'},20000)</script>
 <script type="module">

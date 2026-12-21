@@ -7,13 +7,12 @@ import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {$,P,state,M} from './state.js';
 import {scene,cubeCam,renderer,MOB} from './scene.js';
 import {mat,boardUV,BOARD} from './materials.js';
-import {metrics} from './metrics.js';
+import {metrics,KEL_T} from './metrics.js';
 
 // Haus: alle Masse in Metern, Koordinaten vor dem Zentrieren
 const W=M.W,L=M.L,BAY=L/4,F=.14;
-// Lichte Kellerhöhe unter dem Hauskern (ANNAHME, kein Regler; docs/research/keller.md,
-// Entscheid F2): die Treppe läuft vom Kellerboden bis unters OG-Dach durch.
-const KEL_T=2.2;
+// KEL_T (lichte Kellerhöhe, ANNAHME F2, docs/research/keller.md) kommt aus
+// metrics.js, damit Geometrie und Mengen dieselbe Quelle haben.
 const house=new THREE.Group();export const dims=new THREE.Group();scene.add(house,dims);
 // Ebenen (A12): Keller, Technik, Leitungen und Entwässerung als eigene Groups.
 // build() fürt sie nach house.clear() wieder ein; applyLevels() steuert
