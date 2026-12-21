@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planung - Tiny House Schweiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.0/dist/maplibre-gl.css">
+<style>
+:root{color-scheme:dark;--acc:#2bd17e}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;gap:12px;background:#0b110d;color:#eef3ef;font:15px Archivo,system-ui,sans-serif}
+.cta{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.cta button{min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--acc);color:#06210f;font:700 15px Archivo,sans-serif;cursor:pointer}
+.cta button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+<!-- Demo-Seite für das Planungs-Modal (Phase 5). Integration in index.html: gleiche Importmap-Zeile + CSS-Link. -->
+<script type="importmap">{"imports":{"maplibre-gl":"https://cdn.jsdelivr.net/npm/maplibre-gl@6.23.0/dist/maplibre-gl.mjs"}}</script>
+</head>
+<body>
+<main class="cta">
+  <button type="button" id="fin">Finanzierung</button>
+  <button type="button" id="plot">Grundstück</button>
+</main>
+<script type="module">
+import { openPlanning } from './js/planung.js';
+import { calc, D } from './js/costs.js';
+const amount = calc(D).tot;
+document.getElementById('fin').onclick = (e) => openPlanning({ tab: 'fin', amount, trigger: e.currentTarget });
+document.getElementById('plot').onclick = (e) => openPlanning({ tab: 'plot', amount, trigger: e.currentTarget });
+const t = new URLSearchParams(location.search).get('open');
+if (t) openPlanning({ tab: t, amount });
+</script>
+</body>
+</html>
