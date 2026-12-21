@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { search, zonesAt, zoneStatus } from '../src/js/geoadmin.js';
+import { search, zonesAt, zoneStatus, wgs84ToLv95 } from '../src/js/geoadmin.js';
 
 // Antworten nachgebildet nach realen Abfragen vom 2026-12-21 (Greppen LU)
 const ok = (body, seen) => async (url) => { seen?.push(String(url)); return { ok: true, json: async () => body }; };
@@ -37,4 +37,10 @@ test('Ampel: ausserhalb Bauzone rot, innerhalb gelb mit Hinweis auf Zonenplan', 
 });
 test('HTTP-Fehler wird geworfen', async () => {
   await assert.rejects(zonesAt(1, 2, { fetchImpl: async () => ({ ok: false, status: 503 }) }), /GeoAdmin 503/);
+});
+
+test('wgs84ToLv95 trifft den SearchServer-Punkt Greppen auf unter 1 m', () => {
+  const { e, n } = wgs84ToLv95(47.05657958984375, 8.4304780960083);
+  assert.ok(Math.abs(e - 2675355.0) < 1, `e ${e}`);
+  assert.ok(Math.abs(n - 1212204.125) < 1, `n ${n}`);
 });

@@ -16,6 +16,17 @@ async function getJson(url, fetchImpl, signal) {
   return r.json();
 }
 
+// WGS84 (Grad) nach LV95 (Meter), Näherungsformeln von swisstopo, Genauigkeit rund 1 m.
+// Quelle: swisstopo, "Näherungsformeln für die Transformation zwischen Schweizer Projektionskoordinaten
+// und WGS84". Geprüft am 2026-12-21 gegen SearchServer (Greppen): Abweichung unter 0.2 m.
+export function wgs84ToLv95(lat, lon) {
+  const p = (lat * 3600 - 169028.66) / 1e4, l = (lon * 3600 - 26782.5) / 1e4;
+  return {
+    e: 2600072.37 + 211455.93 * l - 10938.51 * l * p - 0.36 * l * p * p - 44.54 * l ** 3,
+    n: 1200147.07 + 308807.95 * p + 3745.25 * l * l + 76.63 * p * p - 194.56 * l * l * p + 119.79 * p ** 3,
+  };
+}
+
 // Orte, Adressen und Parzellen suchen. origins z.B. 'gg25,zipcode,address,parcel,gazetteer'
 export async function search(query, { origins = 'gg25,zipcode,address,parcel,gazetteer', limit = 8, fetchImpl = fetch, signal } = {}) {
   const q = query.trim();
