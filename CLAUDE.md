@@ -17,6 +17,8 @@ src/js/            ES-Module ohne Build-Pipeline: state, scene, materials, fores
 src/kosten.html    Kostenrechner, Standort-Check, Vorgangsmodell (Vanilla JS)
 src/artifact.html  Referenz-Build aus claude.ai (Single File, Phase-4-Ziel); nicht ändern, nach Phase 4 löschen
 docs/PHASE-4.md    Inventar Artifact-Stand, Unterschiede, Übernahme-Plan in 15 Schritten
+docs/PHASE-5.md    Planungswerkzeuge, Projekt-Score, Kredit-/Grundstücks-Modal (nach Phase 4)
+tests/             Unit-Tests (node --test) für reine Module: finance, sun, geoadmin
 src/assets/        CC0-Assets (HDRI, PBR-Texturen); Lizenzmanifest assets.json, LICENSES.md daraus erzeugt
 docs/grundriss-plan.jpg   Originalplan Modul 7000 × 3000 mm (Ceiling Lighting Layout)
 docs/RECHERCHE.md  Recht, Kosten, Finanzierung, Datenquellen mit Links
@@ -58,6 +60,7 @@ npm run gate                          # Gate: 8 Presets im Testmodus, Pixel-Diff
                                       # Konsolen- oder Seitenfehler und jede Pixel-Differenz = rot
 npm run gate:self-check               # Noise-Floor messen (jedes Preset zweimal rendern)
 npm run smoke                         # Smoke-Test für src/artifact.html
+npm test                              # Unit-Tests der reinen Module (ohne Browser, ohne Netzwerk)
 npm run audit                         # Manifest, Dateivollständigkeit, LICENSES.md-Konsistenz
 npm run licenses                      # LICENSES.md aus assets.json neu erzeugen
 .venv/bin/python tools/shot.py --live # alte Klick-Sequenz a.png-d.png für den Augenschein
@@ -143,6 +146,9 @@ State + Parameter werden über `window.claude.hot.snapshot` gesichert (nur in cl
 
 ## Phase 4 (aktuell)
 Den Stand aus `src/artifact.html` in die Modulstruktur übernehmen: Plan, Entscheide und Reihenfolge in `docs/PHASE-4.md`. Bei Widerspruch zwischen dieser Datei (Phase-3-Beschreibung) und `docs/PHASE-4.md` Abschnitt 2 gilt PHASE-4.md.
+
+## Phase 5 (danach)
+Plan, offene Entscheide E1-E6 und Schritte in `docs/PHASE-5.md`. Die reinen Module `finance.js`, `sun.js` und `geoadmin.js` sind fertig und getestet, aber noch nirgends eingebunden. Netzwerkzugriffe in Tests immer über injiziertes `fetchImpl`.
 
 ## Backlog (Vorschlag, priorisiert)
 1. Fotorealismus lokal: HDRI + PBR-Texturen erledigt (Poly Haven, CC0, `src/assets/`, Fallback prozedural). Offen: glTF-Bäume statt Primitive - dafür braucht es eine geprüfte CC0-.glb-Quelle oder Blender für den Export.
