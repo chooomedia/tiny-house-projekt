@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {$,P,state,M} from './state.js';
 import {scene,cubeCam,renderer,MOB} from './scene.js';
-import {mat,boardUV} from './materials.js';
+import {mat,boardUV,BOARD} from './materials.js';
 import {metrics} from './metrics.js';
 
 // Haus: alle Masse in Metern, Koordinaten vor dem Zentrieren
@@ -38,6 +38,13 @@ const minus=(a,b,cuts)=>{let segs=[[a,b]];for(const [c0,c1] of cuts)segs=segs.fl
 function moduleMesh(m){
  const H=P.h,g=new THREE.Group(),gh=H-.55,gy=.25+gh/2;
  g.add(slab(L,W,.25,0,mat.frame,m.holeF),slab(L,W,.3,H-.3,mat.frame,m.holeR));
+ // Dachterrasse (A8): begehbarer Lärche-Belag auf dem C-Dach um Aufbau und
+ // Treppendurchbruch (Loch = Dachdurchbruch). Die UVs werden getauscht und auf
+ // BOARD*10 skaliert, damit die Dielenbreite wie bei allen Aussenhölzern
+ // BOARD (A3) bleibt und die Dielen längs zur 7-m-Achse laufen.
+ if(m.deck){const dg=slab(L,W,.06,H,mat.deck,m.holeR),uv=dg.geometry.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getY(i)/(BOARD*10),uv.getX(i)/(BOARD*10));
+  g.add(dg)}
  const fl=m.holeF?slab(L-.3,W-.3,.006,.25,mat.floorX,{...m.holeF,x:m.holeF.x-.15,z:m.holeF.z-.15}):mesh(new THREE.PlaneGeometry(L-.3,W-.3),mat.floor);
  if(m.holeF)fl.position.set(.15,0,.15);else{fl.rotation.x=-Math.PI/2;fl.position.set(L/2,.256,W/2)}
  g.add(fl);
@@ -118,7 +125,7 @@ export function build(){
   // LED an den Aussenkanten der Terrasse (A11); mobil weggelassen (reduzierte Qualität).
   if(!MOB){const f1=box(.03,.015,7,mat.led,W+3.985,.2555,6.5,false),f2=box(4,.015,.03,mat.led,W+2,.2555,9.985,false);house.add(f1,f2);leds.list.push(f1,f2)}
   if(top){
-   const z0=3-BAY*P.kr,C={x:0,z:z0,lv:1,r:1,glassEnds:true};
+   const z0=3-BAY*P.kr,C={x:0,z:z0,lv:1,r:1,glassEnds:true,deck:true};
    // Durchbrüche: A-Boden (neue Keller-Treppe), A-Dach, C-Boden, C-Dach - alle um
    // denselben Punkt (sx,sz); die Treppe führt vom Kellerboden (-KEL_T) bis 2H.
    A.holeF={...hole,...toLocal(A,sx,sz)};A.holeR={...hole,...toLocal(A,sx,sz)};C.holeF={...hole,...toLocal(C,sx,sz)};C.holeR={...hole,...toLocal(C,sx,sz)};mods.push(C);
@@ -152,6 +159,11 @@ export function build(){
    // koplanar zum Balkon-Deck (Z-Fight).
    if(onA){house.add(boxB(4,.06,3,mat.deck,W+2,y+.03,1.5,'u',10));house.add(box(.3,.012,.3,mat.steel,W+3.6,y+.057,.35,false));const yy=y+.06;house.add(railing(W,.01,L-.01,.01,yy),railing(L-.01,0,L-.01,W,yy),railing(L,W-.01,W,W-.01,yy));C.door={a:BAY*(P.kr-1),b:BAY*P.kr}}
    else{const d=rB[3]-rB[1];house.add(boxB(W,.06,d,mat.deck,W/2,y+.03,rB[1]+d/2,'u',10));house.add(box(.3,.012,.3,mat.steel,.4,y+.057,rB[3]-.35,false));const yy=y+.06;house.add(railing(.01,rB[1],.01,10,yy),railing(0,9.99,W,9.99,yy),railing(W-.01,10,W-.01,rB[1],yy));C.door={end:1,a:W/2-.6,b:W/2+.6}}
+   // Dachterrasse-Geländer (A8): Glasgeländer P.rail (Default 1.00 m, SIA 358)
+   // um die ganze C-Dachfläche auf Belagshöhe der begehbaren Decks.
+   {const yy=2*H+.06,z1=z0+L;
+    house.add(railing(.01,z0+.01,.01,z1-.01,yy),railing(W-.01,z0+.01,W-.01,z1-.01,yy),
+             railing(.01,z0+.01,W-.01,z0+.01,yy),railing(.01,z1-.01,W-.01,z1-.01,yy))}
    if(P.sail){
     // Segel ohne Masten (A2): drei Anker an statisch angebundenen Bauteilen -
     // OG-Dachkante (p1, wie bisher), Deckanker in der fernen Terrassenecke
@@ -184,7 +196,8 @@ export function build(){
  // Terrassenrinne 3 mm über Belagshöhe (A16/Schritt 5): als Schlitz bündig
  // wäre die Oberkante koplanar zum Deck (Z-Fight); 3 mm Lesart als Rinnenkasten.
  if(lay!=='one'){drainAt(.5,H,9.5);house.add(box(3.9,.02,.04,mat.frame,5,.243,9.96,false))}
- if(top)drainAt(2.3,2*H,3-BAY*P.kr+6.5);
+ // Attikaablauf des C-Dachs auf Belagshöhe der Dachterrasse (A8).
+ if(top)drainAt(2.3,2*H+.06,3-BAY*P.kr+6.5);
  // Zentrierung und Masslinien über die Gebäudemasse (A14): der Technikkeller ist
  // ein Schacht unter Grund und darf weder die Hausposition noch die Masse
  // verschieben - die BBox wird darum VOR dem Keller berechnet.
