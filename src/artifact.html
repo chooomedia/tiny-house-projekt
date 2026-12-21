@@ -127,7 +127,13 @@ body.so #bSide{display:none}
 .vt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
 .vt th,.vt td{padding:4px 5px;border-bottom:1px solid var(--line);text-align:right}.vt th:first-child,.vt td:first-child{text-align:left}
 .vt button{min-height:36px;min-width:36px;padding:0 8px;font-size:12px;background:rgba(255,255,255,.06)}
-.exp{display:grid;grid-template-columns:1fr 1fr;gap:6px}.exp button{background:rgba(255,255,255,.06)}
+.exp{display:grid;grid-template-columns:1fr 1fr;gap:6px}.exp button{background:rgba(255,255,255,.06)}.exp .full{grid-column:1/-1}
+button.full{width:100%;background:rgba(255,255,255,.06);margin-bottom:6px}
+.sec{border-bottom:1px solid var(--line);padding-bottom:6px}
+.sec>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--mut)}
+.sec>summary::-webkit-details-marker{display:none}.sec>summary::after{content:'+';font-size:18px;color:var(--mut)}.sec[open]>summary::after{content:'−'}
+.sec>summary span{margin-left:auto;margin-right:10px;color:var(--acc);text-transform:none;letter-spacing:0}
+.sec>*:not(summary)+*{margin-top:6px}
 #toast{left:12px;bottom:76px;padding:8px 12px;font-size:13.5px;max-width:min(320px,calc(100% - 24px))}
 #toast:empty{display:none}
 .hs{pointer-events:auto;font:700 13px Archivo,sans-serif;color:#06210f;background:var(--acc);border:2px solid #fff;border-radius:50%;width:30px;height:30px;min-height:30px;min-width:30px;padding:0;box-shadow:0 2px 10px rgba(0,0,0,.4)}
@@ -194,39 +200,28 @@ body.walk .bar,body.walk #bSide,body.walk #side{display:none}
   <div id="cList"></div>
  </section>
  <section class="tp" id="tp_plan" role="tabpanel" aria-labelledby="t_plan" hidden>
-  <h3>Projekt-Score</h3>
-  <div class="gauges" id="gauges"></div>
-  <h3>Missionen <span id="msCnt"></span></h3>
-  <ul class="ms" id="missions"></ul>
-  <div class="bdg" id="badges" aria-label="Abzeichen"></div>
-
-  <h3>Sonne und Schatten</h3>
-  <label class="ck"><input type="checkbox" id="q_sun"> Sonnenstand statt Tageszeit</label>
-  <div class="pg2"><label>Datum<input type="date" id="q_date"></label><label>Nordrichtung (Annahme)<input type="number" class="pi" id="q_north" min="0" max="359" step="5" inputmode="numeric"></label></div>
-  <label>Uhrzeit<output id="o_time"></output><input type="range" id="q_time" min="4" max="22" step="0.25"></label>
-  <p class="note" id="sunTxt"></p>
-
-  <h3>Energie (Jahresbilanz)</h3>
-  <div class="pg2"><label>Verbrauch kWh/Jahr (Annahme)<input type="number" class="pi" id="q_kwh" min="0" step="100" inputmode="numeric"></label><label>Budget-Ziel CHF<input type="number" class="pi" id="q_budget" min="0" step="1000" inputmode="numeric"></label></div>
-  <dl class="kv" id="energy"></dl>
-  <p class="note">Ertrag 950 kWh pro kWp und Jahr: BFE-Annahme für gute PV-Anlagen (KEV). Die Winterlücke ist in der Jahresbilanz nicht sichtbar, der Speicher wird nicht simuliert.</p>
-
-  <h3>Bewilligungs-Check</h3>
-  <div class="pg2"><label>Bauzone<select id="q_zone"><option value="unklar">unklar</option><option value="ja">ja, Bauzone</option><option value="nein">nein</option><option value="wald">Wald</option></select></label><label>Max. Gesamthöhe m<input type="number" class="pi" id="q_maxH" min="0" step="0.1" placeholder="Gemeinde"></label><label>Max. Grundfläche m²<input type="number" class="pi" id="q_maxA" min="0" step="1" placeholder="Gemeinde"></label></div>
-  <div class="amp" id="permit" aria-live="polite"></div>
-  <p class="note">Grenzwerte aus Zonenplan und Baureglement der Gemeinde eintragen. Keine Rechtsauskunft.</p>
-
-  <h3>Varianten</h3>
-  <div class="row"><span class="note" id="varNote">Aktuellen Stand als Variante speichern (max. 8).</span><button type="button" id="vSave">Speichern</button></div>
-  <div id="varTab"></div>
-
-  <h3>Bauherren-Reise <span id="stCnt"></span></h3>
-  <div class="prog"><i id="stBar"></i></div>
-  <ol class="steps2" id="steps"></ol>
-
-  <h3>Exporte</h3>
-  <div class="exp"><button type="button" data-x="png">Bild PNG</button><button type="button" data-x="pdf">Grundriss PDF</button><button type="button" data-x="svg">Grundriss SVG</button><button type="button" data-x="dxf">Grundriss DXF (ZIP)</button><button type="button" data-x="csv">Mengen und Kosten CSV</button></div>
-  <p class="note" id="xMsg" role="status" aria-live="polite">Plan 1:100, Masse in m, Nordrichtung als Annahme.</p>
+  <details class="sec" open><summary>Score <span id="scTot"></span></summary><div class="gauges" id="gauges"></div></details>
+  <details class="sec" open><summary>Missionen <span id="msCnt"></span></summary><ul class="ms" id="missions"></ul><div class="bdg" id="badges" aria-label="Abzeichen"></div></details>
+  <details class="sec"><summary>Sonne</summary>
+   <label class="ck"><input type="checkbox" id="q_sun"> In 3D zeigen</label>
+   <div class="pg2"><label>Datum<input type="date" id="q_date"></label><label>Nord ° (Annahme)<input type="number" class="pi" id="q_north" min="0" max="359" step="5" inputmode="numeric"></label></div>
+   <label>Uhrzeit<output id="o_time"></output><input type="range" id="q_time" min="4" max="22" step="0.25"></label>
+   <p class="note" id="sunTxt"></p></details>
+  <details class="sec"><summary>Energie</summary>
+   <div class="pg2"><label>Verbrauch kWh/Jahr (Annahme)<input type="number" class="pi" id="q_kwh" min="0" step="100" inputmode="numeric"></label><label>Budget-Ziel CHF<input type="number" class="pi" id="q_budget" min="0" step="1000" inputmode="numeric"></label></div>
+   <dl class="kv" id="energy"></dl>
+   <p class="note">950 kWh/kWp (BFE). Nur Jahresbilanz, ohne Winter und Speicher.</p></details>
+  <details class="sec"><summary>Bewilligung <span id="pmMini"></span></summary>
+   <div class="pg2"><label>Bauzone<select id="q_zone"><option value="unklar">unklar</option><option value="ja">ja</option><option value="nein">nein</option><option value="wald">Wald</option></select></label><label>Max. Höhe m<input type="number" class="pi" id="q_maxH" min="0" step="0.1" placeholder="Gemeinde"></label><label>Max. Grundfläche m²<input type="number" class="pi" id="q_maxA" min="0" step="1" placeholder="Gemeinde"></label></div>
+   <div class="amp" id="permit" aria-live="polite"></div>
+   <p class="note">Werte aus dem Zonenplan. Keine Rechtsauskunft.</p></details>
+  <details class="sec"><summary>Varianten <span id="varNote"></span></summary>
+   <button type="button" id="vSave" class="full">Aktuellen Stand speichern</button><div id="varTab"></div></details>
+  <details class="sec"><summary>Bauherren-Reise <span id="stCnt"></span></summary>
+   <div class="prog"><i id="stBar"></i></div><ol class="steps2" id="steps"></ol></details>
+  <details class="sec"><summary>Exporte</summary>
+   <div class="exp"><button type="button" data-x="png">PNG</button><button type="button" data-x="pdf">PDF</button><button type="button" data-x="svg">SVG</button><button type="button" data-x="dxf">DXF (ZIP)</button><button type="button" data-x="csv" class="full">Mengen + Kosten CSV</button></div>
+   <p class="note" id="xMsg" role="status" aria-live="polite">Grundriss 1:100</p></details>
  </section>
 </aside>
 
@@ -240,7 +235,7 @@ body.walk .bar,body.walk #bSide,body.walk #side{display:none}
  <p id="wInfo"></p>
  <div class="wr" id="wLv" role="group" aria-label="Ebene"></div>
  <div class="wr"><button type="button" data-m="l" aria-label="Nach links drehen">⟲</button><button type="button" data-m="f" aria-label="Vorwärts">▲</button><button type="button" data-m="b" aria-label="Rückwärts">▼</button><button type="button" data-m="r" aria-label="Nach rechts drehen">⟳</button><button type="button" id="wExit">Begehung beenden</button></div>
- <p class="note">Ziehen zum Umschauen, Pfeiltasten oder WASD zum Gehen. Wände sind nicht fest. Punkte antippen für Infos.</p>
+ <p class="note">Ziehen: umschauen · Pfeile/WASD: gehen · i: Info</p>
 </div>
 <script>setTimeout(()=>{if(!window.__ok)document.getElementById('lt').textContent='3D konnte nicht geladen werden. Seite neu laden oder WebGL im Browser aktivieren.'},20000)</script>
 <script type="module">
@@ -1105,14 +1100,14 @@ function metricsNow(){
 }
 function permit(m){
  const p=state.plan,issues=[],todo=[];
- if(p.zone==='wald')return{lvl:'rot',score:0,txt:'Wald: Rodungen sind grundsätzlich verboten (Waldgesetz Art. 5). Ohne Rodungsbewilligung kein Bau.'};
- if(p.zone==='nein')issues.push('ausserhalb der Bauzone nur mit Ausnahmebewilligung (RPG Art. 24)');
+ if(p.zone==='wald')return{lvl:'rot',score:0,txt:'Wald: Rodungsverbot (WaG Art. 5), Bau nur mit Rodungsbewilligung.'};
+ if(p.zone==='nein')issues.push('ausserhalb Bauzone nur mit Ausnahmebewilligung (RPG Art. 24)');
  if(p.zone==='unklar')todo.push('Bauzone klären');
  if(p.maxH>0){if(m.h>p.maxH)issues.push(`Höhe ${m.h.toFixed(2)} m über ${p.maxH} m`)}else todo.push('max. Höhe eintragen');
  if(p.maxA>0){if(m.fp>p.maxA)issues.push(`Grundfläche ${m.fp.toFixed(0)} m² über ${p.maxA} m²`)}else todo.push('max. Grundfläche eintragen');
  const lvl=issues.length?'rot':todo.length?'gelb':'gruen';
  const score=Math.max(0,(p.zone==='ja'?100:p.zone==='unklar'?55:20)-issues.length*30-todo.length*10);
- const txt=issues.length?'Konflikt: '+issues.join('; ')+'.':todo.length?'Unvollständig: '+todo.join(', ')+'.':'Innerhalb der eingetragenen Grenzwerte. Bauvoranfrage bei der Gemeinde bleibt nötig.';
+ const txt=issues.length?'Konflikt: '+issues.join('; ')+'.':todo.length?'Unvollständig: '+todo.join(', ')+'.':'Innerhalb der Grenzwerte. Bauvoranfrage trotzdem nötig.';
  return{lvl,score,txt};
 }
 function scoreOf(m){
@@ -1127,21 +1122,21 @@ function missions(m,s){
  const p=state.plan,jun=sunVec(p.date.slice(0,4)+'-06-21',18),share=sunShare(jun.v);
  M={share};
  return[
-  ['budget','Budget-Ziel einhalten',m.tot>0&&m.tot<=p.budget],
-  ['aut','Strom zu mind. 70 % selbst decken (Jahresbilanz)',s.aut>=70],
-  ['sonne','Terrasse am 21. Juni um 18 Uhr mind. halb in der Sonne',share!=null&&share>=.5],
-  ['perm','Bewilligungs-Check ohne Konflikt und vollständig',permit(m).lvl==='gruen'],
-  ['stair','Komfortable Treppe (Ø ab 1.80 m)',state.layout==='bridge'&&P.stair>=1.8],
-  ['var','Zwei Varianten vergleichen',p.variants.length>=2]];
+  ['budget','Budget-Ziel',m.tot>0&&m.tot<=p.budget],
+  ['aut','Strom ≥ 70 % selbst',s.aut>=70],
+  ['sonne','Terrasse 21.6., 18 Uhr ≥ 50 % Sonne',share!=null&&share>=.5],
+  ['perm','Bewilligung grün',permit(m).lvl==='gruen'],
+  ['stair','Treppe Ø ≥ 1.80 m',state.layout==='bridge'&&P.stair>=1.8],
+  ['var','2 Varianten',p.variants.length>=2]];
 }
 function renderBadges(){$('badges').innerHTML=BADGES.map(([k,n])=>`<span class="${state.plan.badges[k]?'ok':''}" title="${state.plan.badges[k]?'erhalten '+state.plan.badges[k]:'noch offen'}">${n}</span>`).join('')}
 function renderSteps(){
  const st=state.plan.steps,n=STEPS.filter((_,i)=>st[i]).length;
- $('steps').innerHTML=STEPS.map(([t,d],i)=>`<li class="${st[i]?'done':''}"><label><input type="checkbox" data-st="${i}" ${st[i]?'checked':''}><span><b>${i+1}. ${t}</b><small>${d}</small></span></label></li>`).join('');
+ $('steps').innerHTML=STEPS.map(([t,d],i)=>`<li class="${st[i]?'done':''}"><label title="${d}"><input type="checkbox" data-st="${i}" ${st[i]?'checked':''}><span><b>${i+1}. ${t}</b>${st[i]?'':`<small>${d}</small>`}</span></label></li>`).join('');
  $('stCnt').textContent=`${n}/${STEPS.length}`;$('stBar').style.width=n/STEPS.length*100+'%';if(n===STEPS.length)badge('bauherr');
 }
 function renderVariants(){
- const v=state.plan.variants;$('varNote').textContent=v.length?`${v.length} gespeichert`:'Aktuellen Stand als Variante speichern (max. 8).';
+ const v=state.plan.variants;$('varNote').textContent=v.length?`${v.length}/8`:'';
  if(!v.length){$('varTab').innerHTML='';return}
  const cur=metricsNow(),best=k=>Math.max(...v.map(x=>x.m[k]));
  $('varTab').innerHTML=`<table class="vt"><thead><tr><th>Variante</th><th>Kosten</th><th>Innen</th><th>Höhe</th><th>Score</th><th></th></tr></thead><tbody>${v.map((x,i)=>`<tr><td>${esc(x.name)}</td><td>${Math.round(x.m.tot/1000)}k</td><td>${Math.round(x.m.inn)} m²</td><td>${x.m.h.toFixed(1)} m</td><td${x.m.score===best('score')?' style="color:var(--acc)"':''}>${x.m.score}</td><td><button type="button" data-vl="${i}" aria-label="Variante ${esc(x.name)} laden">Laden</button><button type="button" data-vd="${i}" aria-label="Variante ${esc(x.name)} löschen">✕</button></td></tr>`).join('')}<tr><td><i>aktuell</i></td><td>${Math.round(cur.tot/1000)}k</td><td>${Math.round(cur.inn)} m²</td><td>${cur.h.toFixed(1)} m</td><td>${totalScore(cur)}</td><td></td></tr></tbody></table>`;
@@ -1153,19 +1148,20 @@ function renderPlanNow(){
  if(!$('gauges'))return;
  const p=state.plan,m=metricsNow(),s=scoreOf(m),pm=permit(m);
  $('gauges').innerHTML=
-  gaugeRow('Budget',s.budget,`${chf(m.tot)} bei Ziel ${chf(p.budget)}`,'Ziel geteilt durch Gesamtkosten, max. 100')+
-  gaugeRow('Autarkie Strom',s.aut,m.kwp?`${Math.round(m.prod).toLocaleString('de-CH')} von ${p.kwh.toLocaleString('de-CH')} kWh im Jahr`:'Keine PV in dieser Variante','PV-Ertrag (kWp × 950) geteilt durch Verbrauch, max. 100')+
-  gaugeRow('Wohnqualität',s.qual,`Innen ${Math.round(m.inn)} m², aussen ${Math.round(m.aus)} m²`,'Innen bis 60 m² = 50 P., aussen bis 40 m² = 30 P., Treppe ab Ø 1.80 m = 20 P. Zielwerte sind Annahmen')+
-  gaugeRow('Bewilligung',s.perm,pm.lvl==='gruen'?'Grenzwerte eingehalten':pm.lvl==='gelb'?'Angaben fehlen':'Konflikt','Bauzone ja 100, unklar 55, nein 20; je Konflikt -30, je fehlende Angabe -10');
+  gaugeRow('Budget',s.budget,`${chf(m.tot)} / Ziel ${chf(p.budget)}`,'Ziel geteilt durch Gesamtkosten, max. 100')+
+  gaugeRow('Autarkie Strom',s.aut,m.kwp?`${Math.round(m.prod).toLocaleString('de-CH')} / ${p.kwh.toLocaleString('de-CH')} kWh pro Jahr`:'keine PV','PV-Ertrag (kWp × 950) geteilt durch Verbrauch, max. 100')+
+  gaugeRow('Wohnqualität',s.qual,`innen ${Math.round(m.inn)} m², aussen ${Math.round(m.aus)} m²`,'Innen bis 60 m² = 50 P., aussen bis 40 m² = 30 P., Treppe ab Ø 1.80 m = 20 P. Zielwerte sind Annahmen')+
+  gaugeRow('Bewilligung',s.perm,pm.lvl==='gruen'?'eingehalten':pm.lvl==='gelb'?'Angaben fehlen':'Konflikt','Bauzone ja 100, unklar 55, nein 20; je Konflikt -30, je fehlende Angabe -10');
+ $('scTot').textContent=totalScore(m);
  const ms=missions(m,s),done=ms.filter(x=>x[2]).length;
  $('missions').innerHTML=ms.map(([k,n,ok])=>`<li class="${ok?'ok':''}"><i aria-hidden="true"></i><span>${n}${k==='sonne'&&M.share!=null?` <small class="note">(${Math.round(M.share*100)} %)</small>`:''}<span class="sr">${ok?' erfüllt':' offen'}</span></span></li>`).join('');
  $('msCnt').textContent=`${done}/${ms.length}`;
  if(ms[0][2])badge('budget');if(ms[2][2])badge('sonne');
- $('energy').innerHTML=`<dt>PV-Leistung (200 W/m², Annahme)</dt><dd>${m.kwp.toFixed(1)} kWp</dd><dt>Ertrag pro Jahr</dt><dd>${Math.round(m.prod).toLocaleString('de-CH')} kWh</dd><dt>Deckung Jahresbilanz</dt><dd>${Math.round(m.aut*100)} %</dd>`;
- const pe=$('permit');pe.className='amp '+pm.lvl;pe.textContent=`Gesamthöhe ${m.h.toFixed(2)} m · Grundfläche ${m.fp.toFixed(1)} m². ${pm.txt}`;
+ $('energy').innerHTML=`<dt>PV (Annahme 200 W/m²)</dt><dd>${m.kwp.toFixed(1)} kWp</dd><dt>Ertrag</dt><dd>${Math.round(m.prod).toLocaleString('de-CH')} kWh/Jahr</dd><dt>Deckung</dt><dd>${Math.round(m.aut*100)} %</dd>`;
+ const pe=$('permit');pe.className='amp '+pm.lvl;pe.textContent=`Höhe ${m.h.toFixed(2)} m · Grundfläche ${m.fp.toFixed(1)} m². ${pm.txt}`;$('pmMini').textContent=pm.lvl==='gruen'?'grün':pm.lvl==='gelb'?'gelb':'rot';
  const sv=sunVec(p.date,p.time),sh=sunShare(sv.v);
  $('o_time').textContent=fmtTime(p.time);
- $('sunTxt').textContent=`${SITE.name}: Sonne ${sv.elevation>0?`${sv.elevation.toFixed(0)}° hoch, Richtung ${sv.azimuth.toFixed(0)}°`:'unter dem Horizont'}`+(sh!=null&&sv.elevation>0?` · Terrasse ${Math.round(sh*100)} % besonnt`:'')+(p.sun?'':' · Für die 3D-Ansicht oben einschalten.');
+ $('sunTxt').textContent=`${SITE.name} · Sonne ${sv.elevation>0?`${sv.elevation.toFixed(0)}° hoch, ${sv.azimuth.toFixed(0)}°`:'unter Horizont'}`+(sh!=null&&sv.elevation>0?` · Terrasse ${Math.round(sh*100)} % besonnt`:'');
  renderVariants();
 }
 function syncPlanUi(){
@@ -1189,7 +1185,7 @@ $('tp_plan').addEventListener('input',e=>{
 });
 $('tp_plan').addEventListener('change',e=>{if(e.target.id==='q_zone'){state.plan.zone=e.target.value;savePlan();renderPlan()}});
 $('vSave').onclick=()=>{
- const v=state.plan.variants;if(v.length>=8){toast('Maximal 8 Varianten. Bitte eine löschen.');return}
+ const v=state.plan.variants;if(v.length>=8){toast('Max. 8 Varianten.');return}
  const m=metricsNow();v.push({name:`${v.length+1}: ${state.layout==='bridge'?'L + Brücke':state.layout==='l'?'L':'Einzel'}, ${P.rh.toFixed(2)} m`,data:exportData(),m:{tot:m.tot,inn:m.inn,h:m.h,score:totalScore(m)}});
  savePlan();if(v.length>=2)badge('varianten');renderVariants();
 };
@@ -1280,7 +1276,7 @@ function shotPNG(){
 const fileBase=()=>(state.name||'Tiny House').replace(/[^\p{L}\p{N} ._-]+/gu,'-').replace(/\s+/g,' ').trim();
 $('tp_plan').querySelector('.exp').addEventListener('click',e=>{
  const x=e.target.closest('button')?.dataset.x;if(!x)return;const xm=$('xMsg');
- if(!dl){xm.textContent='Download ist in dieser Ansicht nicht verfügbar.';return}
+ if(!dl){xm.textContent='Download hier nicht verfügbar.';return}
  const f=fileBase(),job={png:()=>[f+' Ansicht.png',shotPNG()],pdf:()=>[f+' Grundriss.pdf',planPDF()],svg:()=>[f+' Grundriss.svg',planSVG()],dxf:()=>[f+' Grundriss DXF.zip',zip([[f.replace(/[^\x20-\x7e]/g,'_')+' Grundriss.dxf',planDXF()]])],csv:()=>[f+' Mengen und Kosten.csv',quantCSV()]}[x]();
  dl.save({filename:job[0],data:job[1]}).then(()=>{xm.textContent='Gespeichert: '+job[0];badge('export')}).catch(err=>{xm.textContent=err?.code==='declined'?'Abgebrochen.':err?.code==='host_unavailable'?'Speichern geht in dieser App nicht. Bitte im Browser öffnen.':'Export nicht möglich ('+(err?.code||'Fehler')+').'});
 });
