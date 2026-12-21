@@ -83,15 +83,32 @@ function moduleMesh(m){
  const lamp=new THREE.PointLight(0xffb978,0,11,2);lamp.position.set(L*.4,H-.7,W/2);g.add(lamp);lamps.list.push(lamp);
  g.position.set(m.r?m.x+W:m.x,m.lv*H,m.z);g.rotation.y=m.r?-Math.PI/2:0;return g;
 }
-function stair(cx,cz,R,y0,rise){
- const g=new THREE.Group(),n=Math.round(rise/.18),s=rise/n,rw=(R+.06)/2,a=.25/rw,a0=-Math.PI/2;
- g.add(cyl(V3(cx,y0,cz),V3(cx,y0+rise+.9,cz),.05,mat.steel));
- const rail=[];
- for(let i=1;i<n;i++){const th=a0+(i-1)*a,t=mesh(new THREE.CylinderGeometry(R,R,.045,20,1,false,th,a*1.06),mat.tread);t.position.set(cx,y0+i*s-.022,cz);g.add(t);
-  const bx=cx+Math.sin(th+a/2)*(R-.04),bz=cz+Math.cos(th+a/2)*(R-.04);g.add(cyl(V3(bx,y0+i*s,bz),V3(bx,y0+i*s+.9,bz),.008,mat.steel))}
- for(let k=0;k<=80;k++){const t=k/80,th=a0+t*(n-1)*a+a/2;rail.push(V3(cx+Math.sin(th)*(R-.04),y0+s+t*(n-2)*s+.9,cz+Math.cos(th)*(R-.04)))}
- g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail),160,.022,8),mat.steel));
- return {g,n,s};
+// Mehrteilige Spindeltreppe (Phase 4, Schritt 3, docs/PHASE-4.md). levels =
+// Y-Level (Kellerboden, EG, 1. OG, Dach); egDir/topDir = Blickrichtungen von
+// EG-Podest und oberem Austritt; Lu = Podestgroessen in Stufenwinkeln. Der
+// Stufenwinkel a wird gelöst, damit der Austritt oben in topDir liegt und der
+// Auftritt auf der Lauflinie nahe 23 cm bleibt (mind. 21 cm).
+function stair(cx,cz,R,levels,egDir=Math.PI/2,topDir=Math.PI,Lu=[2,1]){
+ const g=new THREE.Group(),rw=(R+.06)/2,land=[],info=[];
+ const flights=levels.slice(1).map((y,i)=>{const rise=y-levels[i],n=Math.round(rise/.18);return{y0:levels[i],rise,n,s:rise/n}});
+ const m=flights.length,S=Lu[0]/2+flights.slice(1).reduce((t,f)=>t+f.n-1,0)+Lu.slice(1,m-1).reduce((t,l)=>t+l,0)+1,D=((topDir-egDir)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+ let a=.25/rw,best=1e9;for(let k=0;k<12;k++){const ak=(2*Math.PI*k+D)/S,gw=ak*rw;if(gw>=.21&&Math.abs(gw-.23)<best){best=Math.abs(gw-.23);a=ak}}
+ let th=(egDir-Lu[0]/2*a)-(flights[0].n-1)*a;
+ g.add(cyl(V3(cx,levels[0],cz),V3(cx,levels.at(-1)+1,cz),.055,mat.steel));
+ flights.forEach((f,fi)=>{
+  const rail=[];
+  for(let i=1;i<f.n;i++){const y=f.y0+i*f.s,t=mesh(new THREE.CylinderGeometry(R,R,.045,20,1,false,th,a*1.04),mat.tread);t.position.set(cx,y-.0225,cz);g.add(t);
+   const bx=cx+Math.sin(th+a/2)*(R-.04),bz=cz+Math.cos(th+a/2)*(R-.04);g.add(cyl(V3(bx,y,bz),V3(bx,y+.9,bz),.008,mat.steel));
+   rail.push(V3(bx,y+.9,bz));th+=a}
+  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rail),rail.length*8,.022,8),mat.steel,false));
+  const yTop=f.y0+f.rise;
+  const lw=fi<m-1?Lu[fi]*a:a*2;
+  if(fi<m-1){const t=mesh(new THREE.CylinderGeometry(R,R,.045,24,1,false,th,lw),mat.tread);t.position.set(cx,yTop-.0225,cz);g.add(t)}
+  land.push({y:yTop,th0:th,th1:th+lw});th+=lw;
+  info.push(`${f.n} × ${(f.s*100).toFixed(1)} cm`);
+ });
+ info.push(`Auftritt ${(a*rw*100).toFixed(1)} cm`);
+ return{g,land,info};
 }
 function railing(x0,z0,x1,z1,y){const g=new THREE.Group(),len=Math.hypot(x1-x0,z1-z0),h=P.rail,o=new THREE.Group();o.position.set((x0+x1)/2,y,(z0+z1)/2);o.rotation.y=-Math.atan2(z1-z0,x1-x0);
  o.add(box(len,h-.04,.02,mat.rail,0,(h-.04)/2,0,false),box(len,.04,.06,mat.steel,0,h-.02,0));
@@ -143,7 +160,7 @@ export function build(){
    A.holeF={...hole,...toLocal(A,sx,sz)};A.holeR={...hole,...toLocal(A,sx,sz)};C.holeF={...hole,...toLocal(C,sx,sz)};C.holeR={...hole,...toLocal(C,sx,sz)};mods.push(C);
    // Spindeltreppe bis ans OG-Dach (2H) weitergeführt (Beschluss 2026-12-20);
    // der Aufbau sitzt als Glassylinder auf dem C-Dach um denselben Durchbruch.
-   const st=stair(sx,sz,R,-KEL_T,2*H+KEL_T);house.add(st.g);info=` · Treppe Ø ${P.stair.toFixed(2)} m · ${st.n} × ${((2*H+KEL_T)/st.n*100).toFixed(1)} cm`;
+   const st=stair(sx,sz,R,[-KEL_T,.25,H+.25,2*H]);house.add(st.g);info=` · Treppe Ø ${P.stair.toFixed(2)} m · ${st.info.join(' / ')}`;
    // Treppenauge-Geländer (A7): Ring um den Durchbruch auf C-Boden (Oberkante
    // H+.25), Glasscheibe + Handlauf + LED-Kante. Die A-Dach-Öffnung liegt unter
    // C und ist nicht begehbar; die C-Dach-Öffnung umschliesst der Aufbau.
