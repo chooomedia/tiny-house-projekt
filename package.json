@@ -1,0 +1,24 @@
+{
+  "name": "tiny-house-projekt",
+  "private": true,
+  "type": "module",
+  "description": "3D-Konfigurator und Kostenrechner für ein modulares Tiny House in der Schweiz",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "serve:offline": "node tools/serve.mjs --offline",
+    "gate": "python3 tools/shot.py",
+    "gate:baseline": "python3 tools/shot.py --update-baseline",
+    "gate:self-check": "python3 tools/shot.py --self-check",
+    "smoke": "python3 tools/artifact-smoke.py",
+    "audit": "python3 tools/audit-assets.py",
+    "licenses": "node tools/licenses.mjs",
+    "setup:py": "python3 -m pip install -r requirements-dev.txt && python3 -m playwright install chromium"
+  },
+  "devDependencies": {
+    "postprocessing": "6.39.6",
+    "three": "0.169.0"
+  }
+}
