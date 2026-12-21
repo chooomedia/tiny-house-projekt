@@ -26,28 +26,42 @@ tools/baselines/   Referenz-Screenshots, stack-spezifisch; neu erzeugen mit --up
 tools/licenses.mjs Erzeugt src/assets/LICENSES.md aus assets.json
 tools/audit-assets.py Prüft Manifest, Dateivollständigkeit und LICENSES.md
 tools/artifact-smoke.py Smoke-Test für src/artifact.html (Fehler = rot, Screenshots, kein Pixel-Diff)
+tools/serve.mjs    Lokaler Server ohne Abhängigkeiten (src/ + node_modules, --offline)
+package.json       Gepinnte JS-Pakete und npm-Skripte; requirements-dev.txt für Python
 ```
 
 ## Lokal starten und testen
+Versionen sind gepinnt, damit alle Maschinen denselben Stand haben: Node 22 (`.nvmrc`),
+Python 3.13 (`.python-version`), `three` 0.169.0 und `postprocessing` 6.39.6
+(`package.json` + `package-lock.json`), Playwright 1.63.0 mit Chromium 158 (`requirements-dev.txt`).
+Einmalig nach dem Klonen oder nach einem Versionswechsel:
 ```bash
-cd src && python3 -m http.server 8765        # http://localhost:8765/index.html
-python3 tools/shot.py                 # Gate: 8 Presets im Testmodus, Pixel-Diff gegen Baselines
-                                      # (HUD-Text ueber .hud/.dim-Maske gejoint, 3D bleibt strict);
+npm ci                                # three + postprocessing exakt nach Lockfile
+npm run setup:py                      # Playwright 1.63.0 + passendes Chromium
+npm run gate:baseline                 # Baselines für diesen Stack neu (eigener Commit)
+```
+Alltag:
+```bash
+npm run serve                         # http://localhost:8765/index.html (auch artifact.html, kosten.html)
+npm run serve:offline                 # dasselbe, Importmaps zeigen auf node_modules statt jsDelivr
+npm run gate                          # Gate: 8 Presets im Testmodus, Pixel-Diff gegen Baselines
+                                      # (HUD-Text über .hud/.dim-Maske gejoint, 3D bleibt strict);
                                       # Konsolen- oder Seitenfehler und jede Pixel-Differenz = rot
-python3 tools/shot.py --self-check    # Noise-Floor messen (jedes Preset zweimal rendern)
-python3 tools/shot.py --update-baseline  # Baselines neu erzeugen (andere Hardware, nach Change)
+npm run gate:self-check               # Noise-Floor messen (jedes Preset zweimal rendern)
+npm run smoke                         # Smoke-Test für src/artifact.html
+npm run audit                         # Manifest, Dateivollständigkeit, LICENSES.md-Konsistenz
+npm run licenses                      # LICENSES.md aus assets.json neu erzeugen
 python3 tools/shot.py --live          # alte Klick-Sequenz a.png-d.png für den Augenschein
-python3 tools/audit-assets.py         # Manifest, Dateivollständigkeit, LICENSES.md-Konsistenz
-node tools/licenses.mjs               # LICENSES.md aus assets.json neu erzeugen
 # Testmodus der Seite: index.html?test=1&view=ecke|front|nah|oben|keller|dach rendert
 # genau einen Frame nach allen Assets und Fonts und setzt window.__ready.
 # Test-Presets mit Zustand: index.html?test=1&view=ecke&s={"night":true} (JSON mit
-# state-Feldern; cost:true oeffnet die Kosten-Sidebar). shot.py-Presets: ecke, front,
+# state-Feldern; cost:true öffnet die Kosten-Sidebar). shot.py-Presets: ecke, front,
 # nah, oben, nacht, keller, dach, kosten.
-# Test-Screenshots (lokales three.js statt CDN, falls offline):
-npm i three@0.169.0
-sed 's#https://cdn.jsdelivr.net/npm/three@0.169.0/#/node_modules/three/#g' src/index.html > index.local.html
 ```
+`tools/serve.mjs` ersetzt `python3 -m http.server` und das alte `index.local.html` per sed:
+Es liefert `src/` aus, dazu `/node_modules/`, und schreibt mit `--offline` die jsDelivr-URLs nur in
+der Antwort um. Baselines bleiben stack-spezifisch: Wer Playwright oder Chromium wechselt, erzeugt
+sie neu.
 
 ## 3D-Konfigurator: Architektur (src/js/, Shell src/index.html)
 - Modulgraph ohne Kreise: `state` ← `scene` ← `materials` ← `forest` ← `assets`, `house` ← `ui`; `index.html` importiert nur `ui` und `state` für die hot-Verdrahtung. Zurückgebundene RenderTargets laufen über Holder-Objekte (`env.rt`, `hdri.rt`, `hdriEve.rt`, `lamps.list`, `leds.list`), importierte `let` wären von aussen nicht ersetzbar. `applyLight()` liegt in `ui.js` - jeder andere Platz erzeugte einen Zyklus.

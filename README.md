@@ -1,0 +1,16 @@
+# Tiny House Schweiz
+
+3D-Konfigurator und Kostenrechner für ein modulares Tiny House (3 Module à 7 × 3 m) in einer Waldlichtung.
+Projektkontext, Architektur und Arbeitsweise: [CLAUDE.md](CLAUDE.md). Aktueller Arbeitsstand: [docs/PHASE-4.md](docs/PHASE-4.md).
+
+## Schnellstart
+Voraussetzungen: Node 22, Python 3.13.
+
+```bash
+npm ci
+npm run setup:py        # Playwright 1.63.0 + Chromium für die Tests
+npm run serve           # http://localhost:8765/index.html
+```
+
+Tests: `npm run gate` (Bildvergleich, 8 Ansichten) und `npm run smoke` (Referenz-Build `src/artifact.html`).
+Nach einem Wechsel von Playwright oder Chromium einmal `npm run gate:baseline` und das Ergebnis committen.
