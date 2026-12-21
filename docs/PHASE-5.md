@@ -16,7 +16,7 @@ Kein WebXR (Nutzer-Entscheid 2026-12-21).
 
 | Nr | Frage | Vorgabe |
 |---|---|---|
-| E1 | Kredit: Hypothek über UBS key4 oder nur lokaler Rechner? | Lokaler Rechner; key4 vorbereitet, aber ausgeschaltet bis ein Test-Schlüssel vorliegt |
+| E1 | Kredit: Hypothek über UBS key4 oder nur lokaler Rechner? | Lokaler Rechner. key4-Registrierung am 2026-12-21 nicht möglich (Portal: "Server error. Unable to send request"), später erneut versuchen |
 | E2 | n8n-Instanz des Nutzers als Proxy für den API-Schlüssel? | Vertrag (Abschnitt 5.3) definieren, nichts deployen |
 | E3 | Grundstücks-Finder: nur Schweiz oder auch Deutschland? | Zuerst Schweiz (geo.admin), Deutschland (BORIS) als eigener Schritt |
 | E4 | Inserate von Portalen? | Keine. Kein Scraping (Nutzungsbedingungen) |
@@ -49,6 +49,22 @@ Geprüft gegen die Live-API (2026-12-21): Suche "Greppen" liefert `attrs.x` = No
 `attrs.y` = Ost 2675355 (LV95), `lat` 47.0566, `lon` 8.4305. Identify auf `ch.are.bauzonen` an
 diesem Punkt (Toleranz > 0 nötig, mit `mapExtent`/`imageDisplay`) liefert u.a. Wohnzonen (Code 11)
 und Mischzonen (Code 13) mit `kt_kz`, `bfs_no`, `flaeche`.
+
+## 4b. Umgesetzt: Modal, Schritte 1-3 (2026-12-21)
+
+- `src/js/planung.js`: `openPlanning({ tab, amount, trigger })`, eigenständig mit `.pl-`-Styles.
+  `<dialog>`/`showModal()`, `::backdrop` mit Blur (Fallback Abdunklung), Tabs mit Pfeiltasten,
+  Esc und Klick auf den Hintergrund schliessen, Fokus zurück, mobil Vollbild, 44 px Ziele.
+- Finanzierung: Annuität oder Pauschalzins, Zins als Annahme markiert (Default 2 %), Laufzeit
+  1-40 Jahre, Tilgungsplan nach Jahren.
+- Grundstück: Suche (`search`, 250 ms Debounce, AbortController), Karte MapLibre GL 6.23.0
+  (lazy, BSD-3) mit WMTS Landeskarte + `ch.are.bauzonen`, Kartenklick über `wgs84ToLv95`
+  (swisstopo-Näherung) nach `zonesAt`, Ampel aus `zoneStatus`. Fällt die Karte aus, bleiben
+  Suche und Zonen-Check nutzbar.
+- `src/planung.html`: Demo-Seite (Betrag vorbelegt aus `calc(D).tot`), `?open=fin|plot`.
+- `tools/planung-smoke.py` / `npm run smoke:planung`: geo.admin gemockt, Kacheln blockiert.
+- Noch offen: Einbindung in `index.html` (Importmap-Eintrag `maplibre-gl`, CSS-Link, Knopf in der
+  Seitenleiste) erst nach Phase 4. Kachel-Darstellung live nur lokal prüfbar (Sandbox ohne WMTS).
 
 ## 5. Modal: Kredit und Grundstück
 

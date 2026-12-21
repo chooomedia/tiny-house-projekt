@@ -15,6 +15,7 @@ Interaktiver 3D-Konfigurator für ein modulares Tiny House (3 Module à 7 × 3 m
 src/index.html     3D-Konfigurator-Shell: Markup, Styles, Importmap, Bootstrap
 src/js/            ES-Module ohne Build-Pipeline: state, scene, materials, forest, assets, house, ui, metrics, costs
 src/kosten.html    Kostenrechner, Standort-Check, Vorgangsmodell (Vanilla JS)
+src/planung.html   Demo-Seite Planungs-Modal (Phase 5): src/js/planung.js, Finanzierung + Grundstück
 src/artifact.html  Referenz-Build aus claude.ai (Single File, Phase-4-Ziel); nicht ändern, nach Phase 4 löschen
 docs/PHASE-4.md    Inventar Artifact-Stand, Unterschiede, Übernahme-Plan in 15 Schritten
 docs/PHASE-5.md    Planungswerkzeuge, Projekt-Score, Kredit-/Grundstücks-Modal (nach Phase 4)
@@ -28,6 +29,7 @@ tools/baselines/   Referenz-Screenshots, stack-spezifisch; neu erzeugen mit --up
 tools/licenses.mjs Erzeugt src/assets/LICENSES.md aus assets.json
 tools/audit-assets.py Prüft Manifest, Dateivollständigkeit und LICENSES.md
 tools/artifact-smoke.py Smoke-Test für src/artifact.html (Fehler = rot, Screenshots, kein Pixel-Diff)
+tools/planung-smoke.py  Smoke-Test Planungs-Modal (geo.admin gemockt, offline)
 tools/serve.mjs    Lokaler Server ohne Abhängigkeiten (src/ + node_modules, --offline)
 tools/devserver.py Startet serve.mjs für die Tests bei Bedarf (geteilt von shot.py und artifact-smoke.py)
 package.json       Gepinnte JS-Pakete und npm-Skripte; requirements-dev.txt für Python
@@ -35,7 +37,7 @@ package.json       Gepinnte JS-Pakete und npm-Skripte; requirements-dev.txt für
 
 ## Lokal starten und testen
 Versionen sind gepinnt, damit alle Maschinen denselben Stand haben: Node 22 (`.nvmrc`),
-`three` 0.169.0 und `postprocessing` 6.39.6 (`package.json` + `package-lock.json`), Playwright 1.63.0
+`three` 0.169.0, `postprocessing` 6.39.6 und `maplibre-gl` 6.23.0 (`package.json` + `package-lock.json`), Playwright 1.63.0
 mit Chromium-Build 1243 (`requirements-dev.txt`, im Projekt-venv `.venv`). Python 3 aus dem System
 reicht (getestet mit 3.13 und 3.15), es bestimmt nur das venv, nicht das Rendering.
 Referenz-Maschine der Baselines: macOS arm64, Chrome for Testing 153.0.8010.12 (Build 1243).
@@ -60,6 +62,7 @@ npm run gate                          # Gate: 8 Presets im Testmodus, Pixel-Diff
                                       # Konsolen- oder Seitenfehler und jede Pixel-Differenz = rot
 npm run gate:self-check               # Noise-Floor messen (jedes Preset zweimal rendern)
 npm run smoke                         # Smoke-Test für src/artifact.html
+npm run smoke:planung                 # Planungs-Modal: Finanzwerte, Tabs, Suche, Zonen-Ampel, Esc/Fokus
 npm test                              # Unit-Tests der reinen Module (ohne Browser, ohne Netzwerk)
 npm run audit                         # Manifest, Dateivollständigkeit, LICENSES.md-Konsistenz
 npm run licenses                      # LICENSES.md aus assets.json neu erzeugen
@@ -148,7 +151,7 @@ State + Parameter werden über `window.claude.hot.snapshot` gesichert (nur in cl
 Den Stand aus `src/artifact.html` in die Modulstruktur übernehmen: Plan, Entscheide und Reihenfolge in `docs/PHASE-4.md`. Bei Widerspruch zwischen dieser Datei (Phase-3-Beschreibung) und `docs/PHASE-4.md` Abschnitt 2 gilt PHASE-4.md.
 
 ## Phase 5 (danach)
-Plan, offene Entscheide E1-E6 und Schritte in `docs/PHASE-5.md`. Die reinen Module `finance.js`, `sun.js` und `geoadmin.js` sind fertig und getestet, aber noch nirgends eingebunden. Netzwerkzugriffe in Tests immer über injiziertes `fetchImpl`.
+Plan, offene Entscheide E1-E6 und Schritte in `docs/PHASE-5.md`. Die reinen Module `finance.js`, `sun.js` und `geoadmin.js` sind fertig und getestet; `planung.js` (Modal, Schritte 1-3) läuft auf `src/planung.html`, Einbindung in `index.html` nach Phase 4. Netzwerkzugriffe in Tests immer über injiziertes `fetchImpl`.
 
 ## Backlog (Vorschlag, priorisiert)
 1. Fotorealismus lokal: HDRI + PBR-Texturen erledigt (Poly Haven, CC0, `src/assets/`, Fallback prozedural). Offen: glTF-Bäume statt Primitive - dafür braucht es eine geprüfte CC0-.glb-Quelle oder Blender für den Export.
