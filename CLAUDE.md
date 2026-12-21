@@ -15,6 +15,8 @@ Interaktiver 3D-Konfigurator für ein modulares Tiny House (3 Module à 7 × 3 m
 src/index.html     3D-Konfigurator-Shell: Markup, Styles, Importmap, Bootstrap
 src/js/            ES-Module ohne Build-Pipeline: state, scene, materials, forest, assets, house, ui, metrics, costs
 src/kosten.html    Kostenrechner, Standort-Check, Vorgangsmodell (Vanilla JS)
+src/artifact.html  Referenz-Build aus claude.ai (Single File, Phase-4-Ziel); nicht ändern, nach Phase 4 löschen
+docs/PHASE-4.md    Inventar Artifact-Stand, Unterschiede, Übernahme-Plan in 15 Schritten
 src/assets/        CC0-Assets (HDRI, PBR-Texturen); Lizenzmanifest assets.json, LICENSES.md daraus erzeugt
 docs/grundriss-plan.jpg   Originalplan Modul 7000 × 3000 mm (Ceiling Lighting Layout)
 docs/RECHERCHE.md  Recht, Kosten, Finanzierung, Datenquellen mit Links
@@ -23,6 +25,7 @@ tools/shot.py      Visuelles Regressions-Gate: Testmodus-Presets, Pixel-Diff geg
 tools/baselines/   Referenz-Screenshots, stack-spezifisch; neu erzeugen mit --update-baseline
 tools/licenses.mjs Erzeugt src/assets/LICENSES.md aus assets.json
 tools/audit-assets.py Prüft Manifest, Dateivollständigkeit und LICENSES.md
+tools/artifact-smoke.py Smoke-Test für src/artifact.html (Fehler = rot, Screenshots, kein Pixel-Diff)
 ```
 
 ## Lokal starten und testen
@@ -110,6 +113,9 @@ State + Parameter werden über `window.claude.hot.snapshot` gesichert (nur in cl
 1. Segel-Anker: Terrassenecke und Balkonboden 1. OG sind Annahmen (balconyspezifische Halterung nicht belegt, `docs/research/segel.md`) - statische Anbindung durch den Bauingenieur bestätigen lassen.
 2. Keller: "weisse Wanne" bleibt Option (Bauingenieur bestätigen, `docs/research/keller.md`); Keller-Ø und -Tiefe sind Annahmen (F2: 2.2 m licht).
 3. Reale Modulhöhe und Herstellerdaten (Statik, Dämmung, Elektro); Pfostenraster als eigener Parameter (F5) erst mit Herstellerdaten.
+
+## Phase 4 (aktuell)
+Den Stand aus `src/artifact.html` in die Modulstruktur übernehmen: Plan, Entscheide und Reihenfolge in `docs/PHASE-4.md`. Bei Widerspruch zwischen dieser Datei (Phase-3-Beschreibung) und `docs/PHASE-4.md` Abschnitt 2 gilt PHASE-4.md.
 
 ## Backlog (Vorschlag, priorisiert)
 1. Fotorealismus lokal: HDRI + PBR-Texturen erledigt (Poly Haven, CC0, `src/assets/`, Fallback prozedural). Offen: glTF-Bäume statt Primitive - dafür braucht es eine geprüfte CC0-.glb-Quelle oder Blender für den Export.
