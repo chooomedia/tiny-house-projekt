@@ -13,7 +13,11 @@ export const LAYOUTS={bridge:1,l:1,one:1};
 // Regler 2.2-3.4 m als Annahme), Geländer, Sonnensegel
 export const DEF={h:2.9,kr:2,stair:1.8,auf:2,kel:2.6,rail:1,sail:true,sag:.25};
 export const P={...DEF};
-export const VIEWS={ecke:[19,9,19],front:[0,3.2,-24],nah:[10,1.7,11],oben:[0.01,44,0.01]};
+// Ansichten: p = Kamera-Position, t = Kontroll-Ziel (Welt-Koordinaten, das
+// Haus ist um den Ursprung zentriert). keller/dach sind Test-Presets
+// (Schritt 21): keller zeigt den Technikkeller mit Ghost-Ebenen, dach die
+// Dachterrasse mit Aufbau.
+export const VIEWS={ecke:{p:[19,9,19],t:[0,2,0]},front:{p:[0,3.2,-24],t:[0,2,0]},nah:{p:[10,1.7,11],t:[0,2,0]},oben:{p:[0.01,44,0.01],t:[0,0,0]},keller:{p:[3.8,1.4,2.2],t:[-2.4,-1.5,-3.6]},dach:{p:[7.5,9.5,7],t:[-2,5.9,-1.5]}};
 // LED-Farbpaletten (A11, Entscheid F4): Warm wie bisher, Neutral, Kalt, Grün.
 export const LED_PRESETS={warm:'#ffd9a0',neutral:'#ffe9c8',kalt:'#d8e4ff',gruen:'#9fffc8'};
 export const state={layout:'bridge',eve:false,night:false,mirror:true,dims:true,auto:false,p:P,led:{preset:'warm',color:LED_PRESETS.warm,int:1},

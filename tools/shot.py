@@ -33,7 +33,19 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parent.parent
 SHOTS = ROOT / 'tools' / 'shots'
 BASELINES = ROOT / 'tools' / 'baselines'
-PRESETS = ['ecke', 'front', 'nah', 'oben']
+# Presets: (Name fuer Datei/Baseline, View, zusaetzliche QS-Parameter).
+# Die Zustands-Presets (nacht, keller, kosten) nutzen den ?s=-Mechanismus
+# (ui.js TEST-Zweig): JSON mit state-Feldern, cost:true oeffnet die Sidebar.
+PRESETS = [
+    ('ecke', 'ecke', ''),
+    ('front', 'front', ''),
+    ('nah', 'nah', ''),
+    ('oben', 'oben', ''),
+    ('nacht', 'ecke', '&s=' + json.dumps({'night': True})),
+    ('keller', 'keller', '&s=' + json.dumps({'levels': {'cellar': True, 'tech': True, 'pipes': True}})),
+    ('dach', 'dach', ''),
+    ('kosten', 'ecke', '&s=' + json.dumps({'cost': True})),
+]
 VIEWPORT = {'width': 1280, 'height': 760}
 ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader',
         '--ignore-gpu-blocklist', '--force-device-scale-factor=1', '--hide-scrollbars',
@@ -128,7 +140,7 @@ def b64(path):
     return base64.b64encode(Path(path).read_bytes()).decode()
 
 
-async def render(browser, base, preset, tag='', flicker=True):
+async def render(browser, base, preset, view=None, qs='', tag='', flicker=True):
     """Ein Preset im Testmodus rendern; Fehler der Seite zurueckgeben.
     Mit flicker=True entsteht zusaetzlich der Orbit-Frame (Flimmer-Gate,
     window.__orbit in ui.js) und renderer.info; tag markiert Nebelaeufe."""
@@ -139,7 +151,7 @@ async def render(browser, base, preset, tag='', flicker=True):
     pg.on('pageerror', lambda e: errs.append('PAGEERR ' + str(e)))
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     t0 = time.time()
-    await pg.goto(f'{base}/index.html?test=1&view={preset}')
+    await pg.goto(f'{base}/index.html?test=1&view={view or preset}{qs}')
     await pg.wait_for_function('window.__ready===true', timeout=READY_TIMEOUT_MS)
     dt = time.time() - t0
     path = SHOTS / f'{preset}{tag}.png'
@@ -228,8 +240,8 @@ async def main():
         report = []
         fail = False
         strict = a.strict or STRICT_DEFAULT
-        for preset in PRESETS:
-            pa, errs, dt, orb, info = await render(browser, a.base_url, preset,
+        for preset, view, qs in PRESETS:
+            pa, errs, dt, orb, info = await render(browser, a.base_url, preset, view, qs,
                                                    flicker=not a.self_check)
             entry = {'preset': preset, 'seconds': round(dt, 1), 'errors': errs[:10]}
             if errs:
@@ -239,7 +251,7 @@ async def main():
                 if FLICKER_STRICT and not fok:
                     fail = True
             if a.self_check:
-                pb, errs2, _, _, _ = await render(browser, a.base_url, preset, '.b',
+                pb, errs2, _, _, _ = await render(browser, a.base_url, preset, view, qs, '.b',
                                                   flicker=False)
                 entry['errors'] += errs2[:10]
                 entry['floor'] = await diff_pair(browser, pa, pb)

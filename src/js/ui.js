@@ -16,7 +16,7 @@ let tw=null;
 // Render-on-demand (A16): dirty=true erzwingt einen Frame bei Änderungen, die
 // controls.update() nicht als Bewegung meldet (Licht, Aufbau, Resize, Zoom).
 let dirty=true;
-function go(k,instant){const v=VIEWS[k],p1=new THREE.Vector3(...v),t1=new THREE.Vector3(0,k==='oben'?0:2,0);if(instant||reduce){camera.position.copy(p1);controls.target.copy(t1);dirty=true;return}tw={p0:camera.position.clone(),t0:controls.target.clone(),p1,t1,s:performance.now()};$('views').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===k))}
+function go(k,instant){const v=VIEWS[k],p1=new THREE.Vector3(...v.p),t1=new THREE.Vector3(...v.t);if(instant||reduce){camera.position.copy(p1);controls.target.copy(t1);dirty=true;return}tw={p0:camera.position.clone(),t0:controls.target.clone(),p1,t1,s:performance.now()};$('views').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===k))}
 function zoom(f){camera.position.sub(controls.target).multiplyScalar(f).add(controls.target);dirty=true}
 let lastS='';
 function scaleTxt(){const d=camera.position.distanceTo(controls.target),px=renderer.domElement.clientHeight/(2*d*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))),x=3779.53/px,e=10**Math.floor(Math.log10(x)-1),t='1:'+(Math.round(x/e)*e).toLocaleString('de-CH');if(t!==lastS){$('scale').textContent=t;lastS=t}}
@@ -135,6 +135,9 @@ function start(d){
  state.p=P;
  if(!LAYOUTS[state.layout])state.layout='bridge';
  if(TEST)Object.assign(state,{layout:'bridge',eve:false,night:false,mirror:true,dims:true,auto:false}),Object.assign(P,DEF);
+ // Test-Presets (Schritt 21): ?s=<json> setzt state-Felder NACH dem harten
+ // Reset (night, levels); cost:true oeffnet zusaetzlich die Kosten-Sidebar.
+ if(TEST){const s=QS.get('s');if(s){try{const o=JSON.parse(s);if(o.cost)$('bCost').click();delete o.cost;Object.assign(state,o)}catch(e){}}}
  syncPar();syncLedUi();
  resize();build();applyLight();sync();
  if(TEST){
