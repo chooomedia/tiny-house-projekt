@@ -6,11 +6,18 @@ import {mulberry} from './state.js';
 import {scene,QUAL} from './scene.js';
 import {tGround,tGrass,tFade} from './materials.js';
 
-// Boden und Lichtung
-export const ground=new THREE.Mesh(new THREE.CircleGeometry(420,72),new THREE.MeshStandardMaterial({map:tGround,roughness:1}));
-ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-const clearing=new THREE.Mesh(new THREE.CircleGeometry(36,72),new THREE.MeshStandardMaterial({map:tGrass,alphaMap:tFade,transparent:true,depthWrite:false,roughness:1}));
-clearing.rotation.x=-Math.PI/2;clearing.position.y=.02;clearing.receiveShadow=true;scene.add(clearing);
+// Boden und Lichtung (mit Aussparung über dem Keller, Phase 4 Schritt 4).
+// discGeo erzeugt eine Scheibe mit optionalem Polygon-Loch; die UVs werden
+// über die Position normalisiert, damit die Textur am Lochrand nicht springt.
+function discGeo(R,h,seg){const s=new THREE.Shape();s.absarc(0,0,R,0,Math.PI*2,false);if(h)s.holes.push(new THREE.Path(h.map(([x,z])=>new THREE.Vector2(x,-z))));
+ const g=new THREE.ShapeGeometry(s,seg),uv=g.attributes.uv,ps=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,ps.getX(i)/(2*R)+.5,ps.getY(i)/(2*R)+.5);g.rotateX(-Math.PI/2);return g}
+export const ground=new THREE.Mesh(discGeo(420,null,72),new THREE.MeshStandardMaterial({map:tGround,roughness:1}));
+ground.receiveShadow=true;scene.add(ground);
+const clearing=new THREE.Mesh(discGeo(36,null,72),new THREE.MeshStandardMaterial({map:tGrass,alphaMap:tFade,transparent:true,depthWrite:false,roughness:1}));
+clearing.position.y=.02;clearing.receiveShadow=true;scene.add(clearing);
+// Loch nur neu bauen, wenn sich das Polygon ändert (schlanker Cache).
+let lastHole='';
+export function setGroundHole(h){const k=h?h.length+':'+h[0].join()+h[h.length>>1].join():'';if(k===lastHole)return;lastHole=k;ground.geometry.dispose();ground.geometry=discGeo(420,h,96);clearing.geometry.dispose();clearing.geometry=discGeo(36,h,96)}
 
 // Wald (instanziert)
 {

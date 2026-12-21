@@ -8,7 +8,10 @@ import {M,SLAB} from './state.js';
 const {L,W}=M;
 // Keller-Tiefe (licht) als Annahme (F2, docs/research/keller.md): house.js
 // importiert diese Konstante, damit Geometrie und Mengen dieselbe Quelle haben.
-export const KEL_T=2.2;
+// Keller (Phase 4, Schritt 4): Boden und Decke als feste Y-Level (Annahme,
+ // docs/PHASE-4.md Abschnitt 1); lichte Tiefe KEL_T ist ihre Differenz.
+export const KEL_YF=-2.85,KEL_YC=-.30;
+export const KEL_T=KEL_YC-KEL_YF;
 export function metrics(P,state){
  const lay=state.layout;
  const mods=lay==='one'?1:lay==='l'?2:3;

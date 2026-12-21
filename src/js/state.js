@@ -13,7 +13,7 @@ export const LAYOUTS={bridge:1,l:1,one:1};
 // Regler 2.2-3.4 m als Annahme), Geländer, Sonnensegel
 // Boden + Dach (Boden 0.25, Dach 0.30, Annahme): Modulhoehe = lichte Hoehe + SLAB.
 export const SLAB=.55;
-export const DEF={rh:2.35,kr:2,stair:1.8,auf:2,kel:2.6,rail:1,sail:true,sag:.25};
+export const DEF={rh:2.35,kr:2,stair:1.8,auf:2,kel:13,rail:1,sail:true,sag:.25};
 export const P={...DEF};
 // Migration alter Snapshots (Phase 4, Schritt 2): altes Modulhoehe-Feld h in
 // lichte Hoehe rh uebersetzen (rh = h - SLAB, auf die Slider-Grenzen begrenzt);

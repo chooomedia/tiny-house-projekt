@@ -56,6 +56,9 @@ export const mat={
  // Option zur Bestätigung durch den Bauingenieur, docs/research/keller.md);
  // Anlagenteile als Volumen in Anlagen-Grau (docs/research/haustechnik.md).
  concrete:new THREE.MeshStandardMaterial({color:0x9a9d9f,roughness:.95,side:THREE.DoubleSide}),
+ // Keller (Phase 4): Wanne in Beton-Optik, wie mat.concrete; "weisse Wanne"
+ // bleibt die vom Bauingenieur zu bestätigende Option (docs/research/keller.md).
+ cellar:new THREE.MeshStandardMaterial({color:0xa9a8a3,roughness:.92,side:THREE.DoubleSide}),
  plant:new THREE.MeshStandardMaterial({color:0x5f7482,roughness:.55,metalness:.2}),
  // Ebenen-System (A12): Ghost-Materialien für unterirdische Ebenen - X-Ray über
  // Boden und Haus (depthTest:false wie mat.line), damit die Toggles auch von

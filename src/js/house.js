@@ -7,12 +7,13 @@ import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {$,P,state,M,SLAB} from './state.js';
 import {scene,cubeCam,renderer,MOB} from './scene.js';
 import {mat,boardUV,BOARD} from './materials.js';
-import {metrics,KEL_T} from './metrics.js';
+import {metrics,KEL_YF,KEL_YC} from './metrics.js';
+import {setGroundHole} from './forest.js';
 
 // Haus: alle Masse in Metern, Koordinaten vor dem Zentrieren
 const W=M.W,L=M.L,BAY=L/4,F=.14;
-// KEL_T (lichte Kellerhöhe, ANNAHME F2, docs/research/keller.md) kommt aus
-// metrics.js, damit Geometrie und Mengen dieselbe Quelle haben.
+// Keller-Niveaus KEL_YF/KEL_YC (ANNAHME, docs/PHASE-4.md Abschnitt 1) kommen
+// aus metrics.js, damit Geometrie und Mengen dieselbe Quelle haben.
 const house=new THREE.Group();export const dims=new THREE.Group();scene.add(house,dims);
 export {house};
 // Ebenen (A12): Keller, Technik, Leitungen und Entwässerung als eigene Groups.
@@ -160,7 +161,7 @@ export function build(){
    A.holeF={...hole,...toLocal(A,sx,sz)};A.holeR={...hole,...toLocal(A,sx,sz)};C.holeF={...hole,...toLocal(C,sx,sz)};C.holeR={...hole,...toLocal(C,sx,sz)};mods.push(C);
    // Spindeltreppe bis ans OG-Dach (2H) weitergeführt (Beschluss 2026-12-20);
    // der Aufbau sitzt als Glassylinder auf dem C-Dach um denselben Durchbruch.
-   const st=stair(sx,sz,R,[-KEL_T,.25,H+.25,2*H]);house.add(st.g);info=` · Treppe Ø ${P.stair.toFixed(2)} m · ${st.info.join(' / ')}`;
+   const st=stair(sx,sz,R,[KEL_YF,.25,H+.25,2*H]);house.add(st.g);info=` · Treppe Ø ${P.stair.toFixed(2)} m · ${st.info.join(' / ')}`;
    // Treppenauge-Geländer (A7): Ring um den Durchbruch auf C-Boden (Oberkante
    // H+.25), Glasscheibe + Handlauf + LED-Kante. Die A-Dach-Öffnung liegt unter
    // C und ist nicht begehbar; die C-Dach-Öffnung umschliesst der Aufbau.
@@ -237,26 +238,32 @@ export function build(){
  // (kr=2: 0.50 m, kr=3: 2.25 m, CLAUDE.md) ist Gebädefassade und bleibt
  // enthalten; die Hoehe endet an der Aufbau-Deckel-Oberkante (2H + P.auf).
  const bb=buildingBox().translate(house.position);
- // Technikkeller (A9, docs/research/keller.md + haustechnik.md): runder Schacht
- // unter Treppe/Sanitär, Ø P.kel (Annahme, Regler 2.2-3.4 m), lichte Tiefe KEL_T
- // (Annahme, F2). Die Wanne bleibt einfarbig in Beton-Optik; "weisse Wanne" ist
- // eine vom Bauingenieur zu bestätigende Option (Beschluss 2026-12-20), keine
- // Abdichtungsdetails. Kein Luke, kein Aussenzug (A9). Nur im Brücken-Layout:
- // die Treppe, die den Keller trägt, existiert dort. Beschriftung der
- // Anlagenteile folgt mit dem Ebenen-System (Schritt 16), damit die Labels
- // nicht durch den Boden scheinen.
- {
-  const rr=P.kel/2;
-  const tub=mesh(new THREE.CylinderGeometry(rr,rr,KEL_T,48,1,true),mat.concrete);tub.position.set(sx,-KEL_T/2,sz);layers.cellar.add(tub);
-  const floor=mesh(new THREE.CylinderGeometry(rr,rr,.06,48),mat.concrete);floor.position.set(sx,-KEL_T-.03,sz);layers.cellar.add(floor);
+ // Technikkeller (Phase 4, Schritt 4; A9, docs/research/keller.md): kreisrunder
+ // Schacht mit festem Zentrum unter dem L, Ø P.kel (Annahme, Regler 8-16 m),
+ // Boden KEL_YF und Decke KEL_YC (lichte Tiefe KEL_T, Annahme). Nur im
+ // Brücken-Layout: die Treppe, die den Keller trägt, existiert dort. "weisse
+ // Wanne" bleibt die vom Bauingenieur zu bestätigende Option. Das Terrassen-
+ // Polygon bestimmt das Boden-Loch; der Belag folgt in Schritt 5.
+ if(top){
+  const KX=1.6,KZ=3.55,rk=P.kel/2,yF=KEL_YF,yC=KEL_YC;
+  const a1=-Math.asin(Math.min(1,KZ/rk)),a2=Math.acos(Math.max(-1,-KX/rk)),seg=[];
+  for(let i=0;i<=96;i++){const a=a1+(a2-a1)*i/96;seg.push([KX+Math.cos(a)*rk,KZ+Math.sin(a)*rk])}
+  seg.push([0,0]);
+  setGroundHole(seg.map(([x,z])=>[x+OFF.x,z+OFF.z]));
+  // Wand: offener Zylinder; Kellerdecke 4 cm mit Treppen-Loch; Kellerboden.
+  const wk=mesh(new THREE.CylinderGeometry(rk,rk,yC-yF+.15,128,1,true),mat.cellar,false);wk.position.set(KX,(yF+yC)/2-.075,KZ);layers.cellar.add(wk);
+  const lid=new THREE.Shape();lid.absarc(KX,-KZ,rk,0,Math.PI*2,false);
+  {const p=new THREE.Path();p.absarc(sx,-sz,R+.06,0,Math.PI*2,true);lid.holes.push(p)}
+  const lg=new THREE.ExtrudeGeometry(lid,{depth:.04,bevelEnabled:false,curveSegments:96});lg.rotateX(-Math.PI/2);lg.translate(0,yC-.04,0);layers.cellar.add(mesh(lg,mat.cellar,false));
+  const fl=mesh(new THREE.CylinderGeometry(rk,rk,.06,96),mat.cellar);fl.position.set(KX,yF-.03,KZ);layers.cellar.add(fl);
   // Haustechnik als Volumen (haustechnik.md): das Victron-Maß 48/5000
   // (444x328x240 mm, 30 kg) ist belegt; alle übrigen Quader sind Annahmen
   // ohne Herstellermaß und tragen im Beleg den Vermerk "Annahme".
-  const vic=box(.444,.24,.328,mat.plant,sx-.45,-KEL_T+.12,sz-.35);layers.tech.add(vic);
-  const tank=box(.3,.8,.3,mat.plant,sx+.55,-KEL_T+.4,sz-.45);layers.tech.add(tank);
-  const batt=box(.5,.6,.4,mat.plant,sx+.5,-KEL_T+.3,sz+.5);layers.tech.add(batt);
-  const water=box(.4,.7,.3,mat.plant,sx-.55,-KEL_T+.35,sz+.45);layers.tech.add(water);
-  const dist=box(.4,.5,.15,mat.plant,sx,-KEL_T+.25,sz+.65);layers.tech.add(dist);
+  const vic=box(.444,.24,.328,mat.plant,KX-.45,yF+.12,KZ-.35);layers.tech.add(vic);
+  const tank=box(.3,.8,.3,mat.plant,KX+.55,yF+.4,KZ-.45);layers.tech.add(tank);
+  const batt=box(.5,.6,.4,mat.plant,KX+.5,yF+.3,KZ+.5);layers.tech.add(batt);
+  const water=box(.4,.7,.3,mat.plant,KX-.55,yF+.35,KZ+.45);layers.tech.add(water);
+  const dist=box(.4,.5,.15,mat.plant,KX,yF+.25,KZ+.65);layers.tech.add(dist);
   // Lüftung über die Fassade (A9): schmaler Schlitz in der geschlossenen
   // Sanitär-Längsseite statt freistehendem Rohr; 2 cm vor der Wandfläche,
   // damit er als aufgesetztes Gitter lesbar ist (versenkt wäre er unsichtbar).
@@ -264,9 +271,9 @@ export function build(){
   // Keller-Ø-Label (A14): separat in der Keller-Ansicht (Ebene Keller an)
   // statt in den Masslinien; das Label liegt in layers.cellar und folgt dem
   // Toggle, damit es nicht durch den Boden scheint.
-  const kd=document.createElement('div');kd.className='dim';kd.textContent=`Keller-Ø ${P.kel.toFixed(2)} m (Annahme)`;
-  const klab=new CSS2DObject(kd);klab.position.set(sx,.5,sz);layers.cellar.add(klab);
- }
+  const kd=document.createElement('div');kd.className='dim';kd.textContent=`Keller Ø ${P.kel.toFixed(2)} m · ${(Math.PI*rk*rk).toFixed(0)} m² (Annahme)`;
+  const klab=new CSS2DObject(kd);klab.position.set(KX+rk,-.2,KZ);layers.cellar.add(klab);
+ }else setGroundHole(null);
  // Erschliessung und Anlagengeometrie (A12/Schritt 17): Brunnen, Kleinklaeranlage
  // und PV als Annahmen-Geometrie; Rohrtrassen farbcodiert (Wasser/Abwasser/Strom,
  // depthTest:false wie mat.line, X-Ray ueber Grund und Haus). Alle Masse sind
@@ -276,7 +283,7 @@ export function build(){
  // bewilligungspflichtig (RECHERCHE.md:10), die Gemeinde entscheidet, ob
  // Brunnen + PV als Erschliessung genuegen (RECHERCHE.md:8).
  {
-  const KX=1.1,KZ=2.25; // Keller-Fuss (sx,sz) in Haus-Koordinaten
+  const KX=1.6,KZ=3.55; // Keller-Fuss (festes Zentrum) in Haus-Koordinaten
   // Brunnen: Deckel und Bohrschacht (Annahme), Bohrung 30 m tief als Linie.
   layers.pipes.add(box(.6,.25,.6,mat.concrete,9,.125,-5,false));
   const shaft=mesh(new THREE.CylinderGeometry(.15,.15,1.2,16),mat.concrete);shaft.position.set(9,-.6,-5);layers.pipes.add(shaft);
@@ -293,9 +300,9 @@ export function build(){
   // Rohrtrassen: Wasser Brunnen -> Keller, Abwasser Keller -> Kleinklaeranlage,
   // Strom PV -> Victron (Wechselrichter im Keller). Je Linie mit Knick unter Grund.
   const line=(pts,m)=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),m);l.renderOrder=9;layers.pipes.add(l)};
-  line([V3(9,0,-5),V3(9,-1.5,-5),V3(KX,-1.5,KZ),V3(KX,-KEL_T,KZ)],mat.wasser);
-  line([V3(KX,-KEL_T,KZ),V3(KX,-1.5,KZ),V3(-6,-1.5,9),V3(-6,0,9)],mat.abwasser);
-  line([V3(12,.5,3),V3(12,-1.5,3),V3(KX-.45,-1.5,KZ-.35),V3(KX-.45,-KEL_T+.12,KZ-.35)],mat.strom);
+  line([V3(9,0,-5),V3(9,-1.5,-5),V3(KX,-1.5,KZ),V3(KX,KEL_YF,KZ)],mat.wasser);
+  line([V3(KX,KEL_YF,KZ),V3(KX,-1.5,KZ),V3(-6,-1.5,9),V3(-6,0,9)],mat.abwasser);
+  line([V3(12,.5,3),V3(12,-1.5,3),V3(KX-.45,-1.5,KZ-.35),V3(KX-.45,KEL_YF+.12,KZ-.35)],mat.strom);
  }
  const pers=mesh(new THREE.CapsuleGeometry(.22,1.36,4,10),mat.person);pers.position.set(L+1.6,.9,-.9);house.add(pers);
  buildDims(bb);
