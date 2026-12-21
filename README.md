@@ -4,7 +4,7 @@
 Projektkontext, Architektur und Arbeitsweise: [CLAUDE.md](CLAUDE.md). Aktueller Arbeitsstand: [docs/PHASE-4.md](docs/PHASE-4.md).
 
 ## Schnellstart
-Voraussetzungen: Node 22, Python 3.13.
+Voraussetzungen: nvm (Node 22 aus `.nvmrc`), Python 3.
 
 ```bash
 nvm install && nvm use  # Node 22 aus .nvmrc

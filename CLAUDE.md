@@ -32,8 +32,12 @@ package.json       Gepinnte JS-Pakete und npm-Skripte; requirements-dev.txt für
 
 ## Lokal starten und testen
 Versionen sind gepinnt, damit alle Maschinen denselben Stand haben: Node 22 (`.nvmrc`),
-Python 3.13 (`.python-version`), `three` 0.169.0 und `postprocessing` 6.39.6
-(`package.json` + `package-lock.json`), Playwright 1.63.0 mit Chromium 158 (`requirements-dev.txt`).
+`three` 0.169.0 und `postprocessing` 6.39.6 (`package.json` + `package-lock.json`), Playwright 1.63.0
+mit Chromium-Build 1243 (`requirements-dev.txt`, im Projekt-venv `.venv`). Python 3 aus dem System
+reicht (getestet mit 3.13 und 3.15), es bestimmt nur das venv, nicht das Rendering.
+Referenz-Maschine der Baselines: macOS arm64, Chrome for Testing 153.0.8010.12 (Build 1243).
+Auf anderen Plattformen rendert derselbe Build leicht anders: dort Baselines nur lokal erzeugen
+und nicht committen.
 Einmalig nach dem Klonen oder nach einem Versionswechsel:
 ```bash
 nvm install && nvm use                # Node aus .nvmrc (22)
