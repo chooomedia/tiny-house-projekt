@@ -138,7 +138,12 @@ Reihenfolge so gewählt, dass jeder Schritt einzeln lauffähig bleibt.
 12. `feat: extend metrics and costs` - Flächenübersicht, neue Kostengruppen in `costs.js`.
 13. `feat: sidebar with tabs, editable name, json export/import` - inkl. Blob-Fallback.
 14. `test: presets zufahrt, studio, terrasse-klar` + Baselines.
-15. `docs: sync phase 4 documentation`, danach `chore: remove artifact reference`.
+15. `feat: planning tab` (Stand 2026-12-21 im Artifact, siehe docs/PHASE-5.md Abschnitt 4c):
+    Score, Missionen, Abzeichen, Sonnenstudie, Energie, Bewilligungs-Check, Varianten, Bauherren-Reise,
+    Exporte (PNG, PDF, SVG, DXF als ZIP, CSV) und Begehung. Logik aus `src/js/score.js`,
+    `src/js/sun.js` und `src/js/planexport.js` importieren, nicht aus dem Artifact kopieren;
+    `planung.js` (Karte, Bauzonen) als zweiten Einstieg im Planung-Tab verlinken.
+16. `docs: sync phase 4 documentation`, danach `chore: remove artifact reference`.
 
 Nach jedem Schritt: `python3 tools/shot.py` (Baselines bei gewollter Bildänderung
 in eigenem Commit `test: update baselines for ...`) und

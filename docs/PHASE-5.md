@@ -66,6 +66,32 @@ und Mischzonen (Code 13) mit `kt_kz`, `bfs_no`, `flaeche`.
 - Noch offen: Einbindung in `index.html` (Importmap-Eintrag `maplibre-gl`, CSS-Link, Knopf in der
   Seitenleiste) erst nach Phase 4. Kachel-Darstellung live nur lokal prüfbar (Sandbox ohne WMTS).
 
+## 4c. Umgesetzt im Artifact: Planung-Tab (2026-12-21)
+
+Referenz: `src/artifact.html` (= claude.ai-Artifact). Reine Logik zusätzlich als Module mit Tests:
+`src/js/score.js` (Ortszeit, Energie, Bewilligung, Score) und `src/js/planexport.js` (SVG, DXF, PDF, ZIP),
+`tests/plan.test.mjs`.
+
+- Sonnenstudie: Datum, Uhrzeit (4-22 Uhr), Nordrichtung (Annahme), Standort Greppen LU als Beispiel.
+  Sonnenstand nach `sun.js`, MEZ/MESZ nach EU-Regel. Unter 10° Elevation Abendlicht, unter -1° Nacht.
+  Besonnung der Terrasse per Raycast gegen Haus und Wald.
+- Energie: kWp aus PV-Fläche (200 W/m², Annahme) × 950 kWh/kWp (BFE, KEV-Annahme gute Anlagen),
+  Verbrauch als Annahme (2500 kWh). Nur Jahresbilanz: PVGIS-Monatswerte waren nicht abrufbar
+  (robots.txt), Winterlücke und Speicher sind nicht abgebildet.
+- Score: Budget, Autarkie, Wohnqualität, Bewilligung; Rechnung im Tooltip, Zielwerte als Annahmen.
+- Missionen (6), Abzeichen (10), Bauherren-Reise (14 Schritte aus kosten.html), Fortschritt in
+  localStorage und Snapshot.
+- Bewilligungs-Check: Bauzone (ja/unklar/nein/Wald) + max. Höhe + max. Grundfläche als Eingabe
+  der Gemeindewerte. Hinweise: Wald nach Waldgesetz Art. 5 (Rodungsverbot), ausserhalb der
+  Bauzone nach RPG Art. 24 (Ausnahmebewilligung).
+- Varianten: bis 8, gespeichert als Export-JSON plus Kennzahlen, Vergleichstabelle, Laden.
+- Exporte über `claude.use('downloads')`: PNG, PDF (A4 quer 1:100), SVG, DXF (in ZIP, weil `.dxf`
+  nicht auf der Download-Liste der Plattform steht), CSV (UTF-8 mit BOM, `;`). XLSX nicht umgesetzt.
+- Begehung: Ich-Perspektive, Ebenen Aussen/EG/OG/Dach/Keller, Pfeiltasten/WASD, Ziehen zum Umschauen,
+  Infopunkte mit Projektwissen (Annahmen gekennzeichnet). Keine Kollision mit Wänden.
+- Nicht im Artifact: Karte und Bauzonen (CSP ohne externe Abrufe), dafür `planung.js`.
+- Offen: Step 12 (Bankangebot via n8n) bis key4 erreichbar ist.
+
 ## 5. Modal: Kredit und Grundstück
 
 ### 5.1 UX-Vorgaben
