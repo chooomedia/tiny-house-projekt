@@ -7,7 +7,7 @@ import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {$,P,state,M,SLAB,ORIGIN} from './state.js';
 import {scene,cubeCam,cubeCam2,renderer,MOB} from './scene.js';
 import {mat,boardUV,BOARD} from './materials.js';
-import {metrics,KEL_YF,KEL_YC} from './metrics.js';
+import {metrics,terrace,KEL,KEL_YF,KEL_YC} from './metrics.js';
 import {setGroundHole,ground,clearing} from './forest.js';
 import {studio,buildAccess,buildPond} from './site.js';
 
@@ -294,15 +294,11 @@ export function build(){
  // Wanne" bleibt die vom Bauingenieur zu bestätigende Option. Das Terrassen-
  // Polygon bestimmt das Boden-Loch; der Belag folgt in Schritt 5.
  if(top){
-  const KX=1.6,KZ=3.55,rk=P.kel/2,yF=KEL_YF,yC=KEL_YC;site.K={x:KX,z:KZ,r:rk};kellerC.set(KX+OFF.x,(yF+yC)/2,KZ+OFF.z);
-  const a1=-Math.asin(Math.min(1,KZ/rk)),a2=Math.acos(Math.max(-1,-KX/rk)),seg=[];
-  for(let i=0;i<=96;i++){const a=a1+(a2-a1)*i/96;seg.push([KX+Math.cos(a)*rk,KZ+Math.sin(a)*rk])}
-  seg.push([0,0]);
+  const T=terrace(P),KX=T.kx,KZ=T.kz,rk=T.rk,seg=T.seg,yF=KEL_YF,yC=KEL_YC;site.K={x:KX,z:KZ,r:rk};kellerC.set(KX+OFF.x,(yF+yC)/2,KZ+OFF.z);
   setGroundHole(seg.map(([x,z])=>[x+OFF.x,z+OFF.z]));
   // Bodenfenster: drei Kreise (Referenz-Skizze), nur ausserhalb der Haus-
   // fusstrisse und innerhalb des Kellerkreises; lassen Licht in den Keller.
-  const inL=(x,z,m)=>(x>-m&&x<L+m&&z>-m&&z<W+m)||(x>-m&&x<W+m&&z>3-m&&z<10+m);
-  const wins=[{x:5.0,z:7.9,r:.55},{x:6.7,z:5.8,r:.45},{x:7.5,z:3.1,r:.32}].filter(w=>Math.hypot(w.x-KX,w.z-KZ)+w.r<=rk-.2&&!inL(w.x,w.z,w.r+.15));
+  const wins=T.wins;
   const withHoles=sh=>{for(const w of wins){const p=new THREE.Path();p.absarc(w.x,-w.z,w.r,0,Math.PI*2,true);sh.holes.push(p)}return sh};
   // Wand: offener Zylinder; Kellerdecke 4 cm mit Treppen- und Fenster-Loch; Boden.
   const wk=mesh(new THREE.CylinderGeometry(rk,rk,yC-yF+.15,128,1,true),mat.cellar,false);wk.position.set(KX,(yF+yC)/2-.075,KZ);layers.cellar.add(wk);
@@ -348,7 +344,7 @@ export function build(){
  // bewilligungspflichtig (RECHERCHE.md:10), die Gemeinde entscheidet, ob
  // Brunnen + PV als Erschliessung genuegen (RECHERCHE.md:8).
  {
-  const KX=1.6,KZ=3.55; // Keller-Fuss (festes Zentrum) in Haus-Koordinaten
+  const KX=KEL.x,KZ=KEL.z; // Keller-Fuss (festes Zentrum) in Haus-Koordinaten
   // Brunnen: Deckel und Bohrschacht (Annahme), Bohrung 30 m tief als Linie.
   layers.pipes.add(box(.6,.25,.6,mat.concrete,9,.125,-5,false));
   const shaft=mesh(new THREE.CylinderGeometry(.15,.15,1.2,16),mat.concrete);shaft.position.set(9,-.6,-5);layers.pipes.add(shaft);
@@ -375,7 +371,6 @@ export function build(){
  buildDims(bb);
  applyLevels();
  const mt=metrics(P,state);
- $('mods').textContent=mt.mods+(mt.mods>1?' Module':' Modul');$('area').textContent=mt.area+' m²';
  $('note').textContent=mt.module+info;
 }
 // Explizite BBox der Gebaeudemasse (A14): Haus-Koordinaten (vor der
@@ -401,13 +396,13 @@ function buildDims(bb){
 // die Entwässerung ist Building Fabric und bleibt materialgetreu sichtbar.
 // build() ruft applyLevels() am Ende auf; der UI-Toggle ruft es direkt,
 // ein Rebuild ist nicht nötig.
-export function applyLevels(){
- for(const k in layers){const g=layers[k],on=!!state.levels[k];g.visible=on;
+export function applyLevels(peek=null){
+ for(const k in layers){const g=layers[k],on=!!state.levels[k]||k===peek;g.visible=on;
   const gm=k==='cellar'?mat.ghost:k==='tech'?mat.plantX:null;
   if(gm)g.traverse(o=>{if(o.isMesh){o.userData.m0??=o.material;o.material=gm}})}
  // Keller-Ebene an: Boden, Lichtung und Terrassenbelag durchscheinend, damit das
  // Studio von aussen sichtbar wird (Röntgen wie im Referenz-Build).
- const x=!!state.levels.cellar&&state.layout==='bridge';
+ const x=(!!state.levels.cellar||peek==='cellar')&&state.layout==='bridge';
  for(const [m,o] of[[ground.material,.25],[mat.deckRound,.3]]){m.transparent=x;m.opacity=x?o:1;m.depthWrite=!x;m.needsUpdate=true}
  clearing.visible=!x;
 }
