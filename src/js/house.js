@@ -114,6 +114,10 @@ function sailMesh(p1,p2,p3){
  return g;
 }
 const area=r=>(r[2]-r[0])*(r[3]-r[1]);
+// Fester Site-Ursprung (Phase 4, Schritt 1, docs/PHASE-4.md Abschnitt 2): Mitte
+// des L im Weltursprung, damit Zufahrt, Wald-Schneise und Teich in den
+// Folgeschritten zum Haus passen. Nicht mehr über die BBox zentrieren.
+const OFF=V3(-3.5,0,-5);
 export function build(){
  house.traverse(o=>o.geometry?.dispose());house.clear();house.position.set(0,0,0);lamps.list=[];leds.list=[];
  // Die Level-Groups überleben den Clear nur als Referenzen; Kinder und
@@ -206,11 +210,10 @@ export function build(){
  if(lay!=='one'){drainAt(.5,H,9.5);layers.drain.add(box(3.9,.02,.04,mat.frame,5,.243,9.96,false))}
  // Attikaablauf des C-Dachs auf Belagshöhe der Dachterrasse (A8).
  if(top)drainAt(2.3,2*H+.06,3-BAY*P.kr+6.5);
- // Zentrierung und Masslinien über die Gebäudemasse (A14): der Technikkeller ist
- // ein Schacht unter Grund und darf weder die Hausposition noch die Masse
- // verschieben - die BBox wird darum VOR dem Keller berechnet.
- const c=new THREE.Box3().setFromObject(house).getCenter(V3(0,0,0));
- house.position.set(-c.x,0,-c.z);house.updateMatrixWorld(true);
+ // Fester Site-Ursprung (Phase 4, Schritt 1): das Haus liegt auf OFF, nicht
+ // mehr über seine BBox zentriert. Der Technikkeller ist ein Schacht unter
+ // Grund und verschiebt die Hausposition bei festem Ursprung ohnehin nicht.
+ house.position.copy(OFF);house.updateMatrixWorld(true);
  // Masslinien (A14): nur die Gebäudemasse. Explizite BBox der Layout-Form
  // (bridge/L: 7 x 10 m, Einzel: 7 x 3 m) statt setFromObject, damit Handlauf-
  // und LED-Details sowie Keller/Leitungen nicht mitmessen. Die C-Auskragung
