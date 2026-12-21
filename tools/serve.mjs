@@ -4,7 +4,7 @@
 // auf die lokal installierten Pakete umgeschrieben (npm ci vorher). Dateien bleiben unverändert.
 //
 //   npm run serve            # wie python3 -m http.server, Pakete vom CDN
-//   npm run serve:offline    # Pakete aus node_modules (three, postprocessing)
+//   npm run serve:offline    # Pakete aus node_modules (three, postprocessing, maplibre-gl)
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
@@ -18,7 +18,7 @@ const PORT = Number(process.env.PORT || 8765);
 // während Tests über 127.0.0.1 einen fremden Dienst treffen
 const HOST = '127.0.0.1';
 const OFFLINE = process.argv.includes('--offline') || process.env.OFFLINE === '1';
-const CDN = /https:\/\/cdn\.jsdelivr\.net\/npm\/(three|postprocessing)@[^/]+\//g;
+const CDN = /https:\/\/cdn\.jsdelivr\.net\/npm\/(three|postprocessing|maplibre-gl)@[^/]+\//g;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',

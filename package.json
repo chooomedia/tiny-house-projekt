@@ -17,9 +17,11 @@
     "smoke": ".venv/bin/python tools/artifact-smoke.py",
     "audit": ".venv/bin/python tools/audit-assets.py",
     "licenses": "node tools/licenses.mjs",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "smoke:planung": ".venv/bin/python tools/planung-smoke.py --offline"
   },
   "devDependencies": {
+    "maplibre-gl": "6.23.0",
     "postprocessing": "6.39.6",
     "three": "0.169.0"
   }

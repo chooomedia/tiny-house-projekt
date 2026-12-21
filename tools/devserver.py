@@ -35,7 +35,7 @@ def _probe(base_url):
 
 
 @contextlib.contextmanager
-def ensure_server(base_url):
+def ensure_server(base_url, offline=False):
     state = _probe(base_url)
     if state == 'ours':
         yield
@@ -47,7 +47,8 @@ def ensure_server(base_url):
     if u.hostname not in ('127.0.0.1', 'localhost'):
         raise SystemExit(f'Kein Server unter {base_url}')
     env = dict(os.environ, PORT=str(u.port or 80))
-    proc = subprocess.Popen(['node', str(ROOT / 'tools' / 'serve.mjs')], env=env,
+    cmd = ['node', str(ROOT / 'tools' / 'serve.mjs')] + (['--offline'] if offline else [])
+    proc = subprocess.Popen(cmd, env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     try:
         for _ in range(100):
