@@ -95,7 +95,7 @@ function stair(cx,cz,R,levels,egDir=Math.PI/2,topDir=Math.PI,Lu=[2,1]){
  const m=flights.length,S=Lu[0]/2+flights.slice(1).reduce((t,f)=>t+f.n-1,0)+Lu.slice(1,m-1).reduce((t,l)=>t+l,0)+1,D=((topDir-egDir)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
  let a=.25/rw,best=1e9;for(let k=0;k<12;k++){const ak=(2*Math.PI*k+D)/S,gw=ak*rw;if(gw>=.21&&Math.abs(gw-.23)<best){best=Math.abs(gw-.23);a=ak}}
  let th=(egDir-Lu[0]/2*a)-(flights[0].n-1)*a;
- g.add(cyl(V3(cx,levels[0],cz),V3(cx,levels.at(-1)+1,cz),.055,mat.steel));
+ g.add(cyl(V3(cx,levels[0],cz),V3(cx,levels.at(-1)+1,cz),.055,mat.frame)); // Spindel dunkel wie die Modulkanten
  flights.forEach((f,fi)=>{
   const rail=[];
   for(let i=1;i<f.n;i++){const y=f.y0+i*f.s,t=mesh(new THREE.CylinderGeometry(R,R,.045,20,1,false,th,a*1.04),mat.tread);t.position.set(cx,y-.0225,cz);g.add(t);
