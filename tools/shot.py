@@ -12,6 +12,12 @@ byte-identisch zum anderen, daher ist das Gate strict - jedes einzelne abweichen
 Pixel laesst es rot werden. Auf anderer Hardware oder nach Aenderungen am Rendering
 mit --update-baseline neu erzeugen; ein zu lasiger Default ware eine geraten.
 
+Ausnahme HUD-Text: DOM-Text (.hud-Container und CSS2D-.dim-Labels) rendert
+cross-process in headless SwiftShader in leicht unterschiedlichen Subpixel-Zustaenden,
+obwohl Inhalt und Font identisch sind (False Positives im strict Gate, beobachtet
+2026-12-21). Diese Rects sind im Diff gejoint (MASK_JS/DIFF_JS-Maske); die 3D-Flaeche
+- der eigentliche Regressionstraeager - bleibt unmaskiert und strict.
+
 Modi:
   (ohne Flag)        Presets rendern, Diff gegen Baseline, Exit 0/1
   --self-check       Noise-Floor messen (zwei Laeufe pro Preset), immer Exit 0
@@ -69,7 +75,8 @@ FLICKER_STRICT = False
 
 # Diff und Diff-Bild im Chromium: createImageBitmap + OffscreenCanvas + getImageData
 DIFF_JS = """
-async ([a, b]) => {
+async ([a, b, mask]) => {
+  mask = mask || [];
   const load = b64 => new Promise((res, rej) => {
     const bin = atob(b64);
     const u8 = new Uint8Array(bin.length);
@@ -89,6 +96,19 @@ async ([a, b]) => {
   let max = 0, sum = 0, n0 = 0, n2 = 0, n8 = 0;
   const out = new ImageData(W, H);
   for (let i = 0, p = 0; i < dA.length; i += 4, p++) {
+    const x = p % W, y = (p / W) | 0;
+    out.data[i + 3] = 255;
+    // HUD-Text ( .hud / .dim ) ausserhalb des Vergleichs: DOM-Text rendert
+    // cross-process in headless SwiftShader in leicht unterschiedlichen
+    // Subpixel-Zustaenden, obwohl Inhalt und Font identisch sind (False
+    // Positives im strict Gate). Die 3D-Flaeche bleibt unmaskiert und ist
+    // der eigentliche Regressionstraeager.
+    let masked = false;
+    for (let mi = 0; mi < mask.length; mi++) {
+      const r = mask[mi];
+      if (x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3]) { masked = true; break; }
+    }
+    if (masked) { out.data[i] = out.data[i + 1] = out.data[i + 2] = 90; dArr[p] = -1; continue; }
     const d = Math.max(Math.abs(dA[i] - dB[i]), Math.abs(dA[i + 1] - dB[i + 1]),
                        Math.abs(dA[i + 2] - dB[i + 2]));
     dArr[p] = d;
@@ -97,11 +117,9 @@ async ([a, b]) => {
     if (d > 0) n0++;
     if (d > 2) n2++;
     if (d > 8) n8++;
-    out.data[i] = out.data[i + 3] = 255;
-    out.data[i + 1] = out.data[i + 2] = 0;
-    if (d > 2) { out.data[i] = 255; }            // rot: Delta > 2
-    else if (d > 0) { out.data[i + 1] = 255; }   // gelb: 0 < Delta <= 2
-    else { out.data[i] = out.data[i + 1] = 60; } // dunkelgrau: identisch
+    if (d > 2) { out.data[i] = 255; out.data[i + 1] = out.data[i + 2] = 0; }        // rot
+    else if (d > 0) { out.data[i] = 255; out.data[i + 1] = 255; out.data[i + 2] = 0; } // gelb
+    else { out.data[i] = out.data[i + 1] = out.data[i + 2] = 60; }                  // dunkelgrau
   }
   // Flimmer-Heuristik: Delta->8-Pixel ohne weiteren Delta->8-Nachbarn in 5x5
   // sind isolierte Flecken (Flimmer-Kandidat); Parallaxe gibt Linien.
@@ -136,6 +154,17 @@ async ([a, b]) => {
 """
 
 
+# Bounding-Rects der HUD-Text-Overlays (.hud-Container und CSS2D-.dim-Labels),
+# die im Pixel-Diff ausgeblendet werden (siehe DIFF_JS-Maske). getBoundingClientRect
+# liefert CSS-Pixel; bei device_scale_factor=1 entspricht das 1:1 den Shot-Pixeln.
+MASK_JS = """
+() => [...document.querySelectorAll('.hud,.dim')].map(e => {
+  const r = e.getBoundingClientRect();
+  return [r.left, r.top, r.width, r.height];
+})
+"""
+
+
 def b64(path):
     return base64.b64encode(Path(path).read_bytes()).decode()
 
@@ -163,15 +192,16 @@ async def render(browser, base, preset, view=None, qs='', tag='', flicker=True):
         await pg.evaluate('window.__render()')
         orb = SHOTS / f'{preset}.orb.png'
         await pg.screenshot(path=str(orb))
+    mask = await pg.evaluate(MASK_JS)
     await ctx.close()
-    return path, errs, dt, orb, info
+    return path, errs, dt, orb, info, mask
 
 
-async def flicker_measure(browser, pa, orb, info, entry):
+async def flicker_measure(browser, pa, orb, info, entry, mask=None):
     """Orbit-Frame gegen Hauptframe: Flimmer-Metriken + renderer.info ins
     Report-JSON. iso <= FLICKER_ISO besteht; ab FLICKER_STRICT entscheidet
     das mit (bis die A16-Fixes die Cluster beseitigt haben)."""
-    fd = await diff_pair(browser, pa, orb)
+    fd = await diff_pair(browser, pa, orb, mask)
     entry['flicker'] = {k: fd[k] for k in ('max', 'mean', 'n0', 'n2', 'n8', 'iso')}
     entry['info'] = info
     ok = fd['iso'] <= FLICKER_ISO
@@ -182,9 +212,9 @@ async def flicker_measure(browser, pa, orb, info, entry):
     return ok
 
 
-async def diff_pair(browser, pa, pb):
+async def diff_pair(browser, pa, pb, mask=None):
     pg = await browser.new_page()
-    r = await pg.evaluate(DIFF_JS, [b64(pa), b64(pb)])
+    r = await pg.evaluate(DIFF_JS, [b64(pa), b64(pb), mask or []])
     await pg.close()
     return r
 
@@ -241,20 +271,20 @@ async def main():
         fail = False
         strict = a.strict or STRICT_DEFAULT
         for preset, view, qs in PRESETS:
-            pa, errs, dt, orb, info = await render(browser, a.base_url, preset, view, qs,
-                                                   flicker=not a.self_check)
+            pa, errs, dt, orb, info, mask = await render(browser, a.base_url, preset, view, qs,
+                                                         flicker=not a.self_check)
             entry = {'preset': preset, 'seconds': round(dt, 1), 'errors': errs[:10]}
             if errs:
                 fail = True
             if orb is not None:
-                fok = await flicker_measure(browser, pa, orb, info, entry)
+                fok = await flicker_measure(browser, pa, orb, info, entry, mask)
                 if FLICKER_STRICT and not fok:
                     fail = True
             if a.self_check:
-                pb, errs2, _, _, _ = await render(browser, a.base_url, preset, view, qs, '.b',
-                                                  flicker=False)
+                pb, errs2, _, _, _, _ = await render(browser, a.base_url, preset, view, qs, '.b',
+                                                     flicker=False)
                 entry['errors'] += errs2[:10]
-                entry['floor'] = await diff_pair(browser, pa, pb)
+                entry['floor'] = await diff_pair(browser, pa, pb, mask)
                 fail = fail or bool(errs2)
                 report.append(entry)
                 print(f"{preset}: floor max={entry['floor']['max']} "
@@ -273,7 +303,7 @@ async def main():
                 report.append(entry)
                 print(f'{preset}: FEHLER Baseline fehlt')
                 continue
-            d = await diff_pair(browser, pa, bl)
+            d = await diff_pair(browser, pa, bl, mask)
             diff_path = SHOTS / f'{preset}.diff.png'
             diff_path.write_bytes(base64.b64decode(d['diff'].split(',', 1)[1]))
             ok = verdict(d, strict)

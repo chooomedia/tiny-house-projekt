@@ -28,7 +28,8 @@ tools/audit-assets.py Prüft Manifest, Dateivollständigkeit und LICENSES.md
 ## Lokal starten und testen
 ```bash
 cd src && python3 -m http.server 8765        # http://localhost:8765/index.html
-python3 tools/shot.py                 # Gate: 8 Presets im Testmodus, Pixel-Diff gegen Baselines;
+python3 tools/shot.py                 # Gate: 8 Presets im Testmodus, Pixel-Diff gegen Baselines
+                                      # (HUD-Text ueber .hud/.dim-Maske gejoint, 3D bleibt strict);
                                       # Konsolen- oder Seitenfehler und jede Pixel-Differenz = rot
 python3 tools/shot.py --self-check    # Noise-Floor messen (jedes Preset zweimal rendern)
 python3 tools/shot.py --update-baseline  # Baselines neu erzeugen (andere Hardware, nach Change)

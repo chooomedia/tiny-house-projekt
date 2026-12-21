@@ -29,6 +29,13 @@ Commit auf `feat/phase-3`:
 - **Baselines**: `tools/baselines/` ist stack-spezifisch (Chromium/SwiftShader).
   Nach Bildänderungen: `python3 tools/shot.py --update-baseline` und in einem
   eigenen Commit (`test: update baselines for ...`) einchecken.
+- **HUD-Maske im Gate**: shot.py joint die DOM-Text-Overlays (`.hud`, `.dim`) im
+  Pixel-Diff aus (MASK_JS/DIFF_JS). Grund: DOM-Text rendert cross-process in
+  headless SwiftShader in leicht unterschiedlichen Subpixel-Zuständen (False
+  Positives im strict Gate), obwohl Inhalt und Font identisch sind. Die 3D-Fläche
+  bleibt unmaskiert und strict. Eine reine Text-/Layout-Regression ausserhalb der
+  3D-Fläche fällt daher nicht mehr aufs Gate - dafür Interaktions-Regression und
+  DOM-Text-Vergleich.
 - **Mess-Artefakt (wichtig!)**: `renderer.info.render.calls` verhält sich beim
   ersten Frame nach `__ready` anders als bei manueller `__render()` (Schatten-Pass
   mit anderer Frustum-Culling). Vor jeder Messung `window.__render()` aufrufen;
