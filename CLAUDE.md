@@ -13,7 +13,7 @@ Interaktiver 3D-Konfigurator für ein modulares Tiny House (3 Module à 7 × 3 m
 ## Struktur
 ```
 src/index.html     3D-Konfigurator-Shell: Markup, Styles, Importmap, Bootstrap
-src/js/            ES-Module ohne Build-Pipeline: state, scene, materials, forest, assets, house, ui
+src/js/            ES-Module ohne Build-Pipeline: state, scene, materials, forest, assets, house, ui, metrics, costs
 src/kosten.html    Kostenrechner, Standort-Check, Vorgangsmodell (Vanilla JS)
 src/assets/        CC0-Assets (HDRI, PBR-Texturen); Lizenzmanifest assets.json, LICENSES.md daraus erzeugt
 docs/grundriss-plan.jpg   Originalplan Modul 7000 × 3000 mm (Ceiling Lighting Layout)
@@ -28,15 +28,18 @@ tools/audit-assets.py Prüft Manifest, Dateivollständigkeit und LICENSES.md
 ## Lokal starten und testen
 ```bash
 cd src && python3 -m http.server 8765        # http://localhost:8765/index.html
-python3 tools/shot.py                 # Gate: 4 Presets im Testmodus, Pixel-Diff gegen Baselines;
+python3 tools/shot.py                 # Gate: 8 Presets im Testmodus, Pixel-Diff gegen Baselines;
                                       # Konsolen- oder Seitenfehler und jede Pixel-Differenz = rot
 python3 tools/shot.py --self-check    # Noise-Floor messen (jedes Preset zweimal rendern)
 python3 tools/shot.py --update-baseline  # Baselines neu erzeugen (andere Hardware, nach Change)
 python3 tools/shot.py --live          # alte Klick-Sequenz a.png-d.png für den Augenschein
 python3 tools/audit-assets.py         # Manifest, Dateivollständigkeit, LICENSES.md-Konsistenz
 node tools/licenses.mjs               # LICENSES.md aus assets.json neu erzeugen
-# Testmodus der Seite: index.html?test=1&view=ecke|front|nah|oben rendert genau einen
-# Frame nach allen Assets und Fonts und setzt window.__ready.
+# Testmodus der Seite: index.html?test=1&view=ecke|front|nah|oben|keller|dach rendert
+# genau einen Frame nach allen Assets und Fonts und setzt window.__ready.
+# Test-Presets mit Zustand: index.html?test=1&view=ecke&s={"night":true} (JSON mit
+# state-Feldern; cost:true oeffnet die Kosten-Sidebar). shot.py-Presets: ecke, front,
+# nah, oben, nacht, keller, dach, kosten.
 # Test-Screenshots (lokales three.js statt CDN, falls offline):
 npm i three@0.169.0
 sed 's#https://cdn.jsdelivr.net/npm/three@0.169.0/#/node_modules/three/#g' src/index.html > index.local.html
@@ -44,8 +47,14 @@ sed 's#https://cdn.jsdelivr.net/npm/three@0.169.0/#/node_modules/three/#g' src/i
 
 ## 3D-Konfigurator: Architektur (src/js/, Shell src/index.html)
 - Modulgraph ohne Kreise: `state` ← `scene` ← `materials` ← `forest` ← `assets`, `house` ← `ui`; `index.html` importiert nur `ui` und `state` für die hot-Verdrahtung. Zurückgebundene RenderTargets laufen über Holder-Objekte (`env.rt`, `hdri.rt`, `hdriEve.rt`, `lamps.list`, `leds.list`), importierte `let` wären von aussen nicht ersetzbar. `applyLight()` liegt in `ui.js` - jeder andere Platz erzeugte einen Zyklus.
+- Datenmodell (Phase 3): `src/js/metrics.js` berechnet analytisch aus `P`/`state` die Mengen (Module, Grundfläche, Glas, Dielen, Geländer, Kellervolumen) - einzige Quelle für UI-Texte und Kosten-Sidebar. `src/js/costs.js` ist die aus kosten.html extrahierte Kostenlogik (`F`, `D`, `calc()`, `chf()`); kosten.html und die Sidebar importieren dasselbe Modul, keine doppelte Quelle.
+- Ebenen-System (A12): `layers={cellar,tech,pipes,drain}` in `house.js`, je eine Group; `state.levels` schaltet per Toggle (Button-Gruppe "Ebenen"). Unterirdische Ebenen erscheinen als Ghost (`mat.ghost`, `mat.plantX`, `depthTest:false` wie `mat.line`, X-Ray über Boden und Haus); die Entwässerung ist Building Fabric und bleibt materialgetreu sichtbar. `applyLevels()` läuft bei build() und direkt beim Toggle.
+- Kosten-Sidebar (A13): einklappbar rechts (`#cost`), mobil Bottom-Sheet; Gruppen und Total aus `costs.js` über die Default-Werte, Mengen aus `metrics.js`, Split Belegt/Annahmen. Hover auf "Wasser und Abwasser"/"Strom (Insel)" blendet die Anlagenebene (Brunnen, Leitungen, PV) ein. Detail-Rechner bleibt kosten.html (Link).
 - Three.js **0.169.0** per Importmap von jsDelivr (`three`, `three/addons/`). Addons: OrbitControls, Sky, CSS2DRenderer, CSS2DObject, BufferGeometryUtils, RGBELoader; zusätzlich `postprocessing` (6.39.6, Peer-Range zu three 0.169 belegt) für Bloom.
 - Lichtzustände Tag/Abend/Nacht in `applyLight()`: Nacht ohne HDRI-Wechsel - Abend-HDRI (`hdriEve`) stark gedimmt nur als Reflexions-Environment, dunkler Himmel (Sky-Sonnenstand unter Horizon), kühles Mondlicht als DirectionalLight, dichter Fog, Innenlicht als Hauptlicht (Werte als Annahmen kommentiert). LED-Kanten (`mat.led`, `leds.list`) und Bloom (EffectComposer + UnrealBloomPass, lazy gebaut) wirken nur bei Abend/Nacht; Tag rendert direkt ohne Composer, ein Import-Fehlschlag fällt auf direktes Rendern zurück.
+- LED-Steuerung (A11): `state.led={preset,color,int}` (Presets warm/neutral/kalt/gruen, freier Farbwähler, Helligkeit 0.2-1.5); `mat.led.emissive` folgt dem Zustand. LED an allen Kanten: Dachfries, Geländer-Oberkanten, Aufbau-Ring, Treppenauge.
+- Performance (A16): Render-on-demand (`dirty`-Flag bei Tween/Damping/Eingabe/Licht/Layout, `setAnimationLoop` rendert nur bei Änderung); Qualitätsstufen über `QUAL` in `scene.js` (dPR, Schattenauflösung, Bloom halbe Auflösung mobil, Baumzahl); `shadowMap.autoUpdate=false` mit `needsUpdate` bei applyLight/build; Schatten erst nach der Spiegelkamera neu berechnen. Flimmer-Gate in shot.py (zweiter Frame nach 0.5° Orbit, isolierte Cluster) + `renderer.info` ins Report-JSON.
+- Masslinien (A14): `buildingBox()` in `house.js` ist die explizite BBox der Layout-Form (bridge/L 7 × 10 m inkl. C-Auskragung, Einzel 7 × 3 m, Höhe bis Aufbau-Deckel 2H + `P.auf`); Handlauf-/LED-Details, Keller und Leitungen messen nicht mit. Keller-Ø-Label separat in der Keller-Ansicht (`layers.cellar`).
 - 1 Einheit = 1 Meter. Renderer: ACES-Tonemapping, PCFSoft-Schatten, Sky-Shader + PMREM als Umgebungslicht.
 - Spiegelglas: `CubeCamera` (512) rendert die Szene ohne Haus, `mat.glass.envMap` nutzt das Ergebnis. Neu rendern über `updateRefl()` nach jedem Umbau/Lichtwechsel.
 - Texturen prozedural per Canvas (`tex`, `boards`, `speckle`), weil die claude.ai-Vorschau keine externen Bilder laden darf. Lokal/selbst gehostet können PBR-Texturen und HDRI genutzt werden.
@@ -57,12 +66,14 @@ sed 's#https://cdn.jsdelivr.net/npm/three@0.169.0/#/node_modules/three/#g' src/i
 - Modul A (EG): x 0..7, z 0..3, unrotiert.
 - Modul B (EG): rotiert (`r:1`), x 0..3, z 3..10. Offenes Ende zu A (`open:[0]`), A ohne Glas auf x 0..3 der Seite z=3 (`cut`).
 - Modul C (OG, `lv:1`): rotiert, x 0..3, `z0 = 3 - BAY*P.kr`. `kr` nur 2 oder 3, damit Glaslinien von B und C fluchten (Auskragung 0.50 m oder 2.25 m).
-- Sanitär: Ecke von A (x 0.14..2.86, z 0.14..1.30), davor Milchglas (`frost`).
-- Spindeltreppe: Zentrum `sx=.2+R`, `sz=1.35+R`, Öffnung in A-Dach (`holeR`), C-Boden (`holeF`) und C-Dach (`holeR`), Umrechnung mit `toLocal()`; läuft bis ans OG-Dach (2H).
+- Sanitär: Ecke von A (x 0.14..2.86, z 0.14..1.30); die Längsseite ist geschlossen (Lärche, `solid`), davor kein Milchglas mehr (A5).
+- Spindeltreppe: Zentrum `sx=.2+R`, `sz=1.35+R`, Öffnung in A-Dach (`holeR`), C-Boden (`holeF`) und C-Dach (`holeR`), Umrechnung mit `toLocal()`; läuft durchgehend vom Kellerboden (-`KEL_T`) bis zur Aufbau-Schwelle (2H + `P.auf`), eine Spindel (A7).
+- Keller (A9, `docs/research/keller.md` + `haustechnik.md`): runder Technikkeller unter Treppe/Sanitär, Ø `P.kel` (Regler 2.2-3.4, Annahme), lichte Tiefe `KEL_T=2.2` m (Annahme, F2); keine Luke, kein Aussenzug; Lüftung als Schlitz in der Sanitär-Längsseite; Haustechnik als Volumen (Victron 444×328×240 belegt, Rest Annahme) in `layers.tech`; nur im Brücken-Layout.
+- Erschliessung (A12): Brunnen, Kleinkläranlage, PV und farbcodierte Rohrtrassen (Wasser/Abwasser/Strom) in `layers.pipes`; alle Masse als Annahme gekennzeichnet, Brunnen bewilligungspflichtig (`RECHERCHE.md:10`).
 - Aufbau auf dem C-Dach: Glassylinder um den Spindeldurchbruch (r = Treppen-R + 0.07 Wandaufbau, Annahme), lichte Höhe `P.auf` (ANNAHME), Glas im Façaden-Modus, gebogene Schiebetür, flacher Deckel mit Ablauf.
 - Terrasse: x 3..7, z 3..10, bündig mit Modulkanten.
 - Balkon: grössere freie Dachfläche (A-Rest x 3..7/z 0..3 oder B-Rest), Glasgeländer `P.rail`, Schiebetür in C (`door`) automatisch zur Balkonseite.
-- Sonnensegel: Ecke C-Dach (x=3, y=2H, z=z0+7) und zwei schräge Masten an Terrassen-Aussenkante x=7.3 (z 3.3 / 10.3). Konkave Kanten + Durchhang `P.sag`.
+- Sonnensegel (A2): Ecke C-Dach (x=3, y=2H, z=z0+7), Deckanker Terrassenecke und Balkonboden 1. OG - OHNE Masten, nur Anker-Hardware. Konkave Kanten + Durchhang `P.sag`.
 
 ### Wichtige Funktionen
 | Funktion | Zweck |
@@ -72,34 +83,37 @@ sed 's#https://cdn.jsdelivr.net/npm/three@0.169.0/#/node_modules/three/#g' src/i
 | `stair(cx,cz,R,y0,rise)` | Spindeltreppe, Stufenzahl `round(rise/0.18)`, Auftritt 25 cm auf Lauflinie |
 | `railing()` | Glasgeländer mit Handlauf |
 | `sailMesh(p1,p2,p3)` | Segel als Dreiecksnetz (N=30) + Randseil + Spannseile |
-| `build()` | baut Layout neu, zentriert, Masslinien, Chip-Texte |
+| `build()` | baut Layout neu, zentriert, Masslinien (`buildingBox`), Chip-Texte |
+| `applyLevels()` | Ebenen-Toggles: Keller/Technik/Leitungen/Entwässerung als Ghost ein/aus |
 | `applyLight()` | Tag/Abend/Nacht, Himmel, Nebel, Innenlicht, LED, Glasmodus, Reflexion, Bloom-Composer |
+| `metrics(P,state)` | Mengen aus Parametern/Layout (einzige Quelle für UI und Sidebar) |
+| `calc(werte)` | Kosten aus costs.js (geteilt mit kosten.html) |
 
 ### Parameter (`DEF` / `P`, Regler im Panel "Parameter")
 | Key | Default | Bereich | Hinweis |
 |---|---|---|---|
-| `h` | 2.90 | 2.60-3.20 | Modulhöhe ist ANNAHME, im Plan nicht angegeben |
+| `h` | 2.90 | 2.60-4.00 | Modulhöhe ist ANNAHME, im Plan nicht angegeben; bis 4.00 m skaliert (A6) |
 | `kr` | 2 | 2/3 | Auskragung OG 0.50 / 2.25 m |
 | `stair` | 1.80 | 1.40-2.00 | < 1.80 wird orange markiert |
 | `auf` | 2.00 | 1.80-2.40 | Aufbauhöhe über dem OG-Dach (lichte Durchgangshöhe, ANNAHME) |
-| `kel` | 2.60 | - | Keller-Ø Technikkeller (aus dem Inhalt abgeleitet, ANNAHME; Schacht unter Grund, kein Regler) |
+| `kel` | 2.60 | 2.2-3.4 | Keller-Ø Technikkeller (aus dem Inhalt abgeleitet, ANNAHME; Regler, Schacht unter Grund) |
 | `rail` | 1.00 | 0.90-1.10 | SIA 358: mind. 1.00 m ab 1 m Absturzhöhe |
 | `sail` | true | | Sonnensegel an/aus |
 | `sag` | 0.25 | 0-0.5 | Durchhang Segelmitte |
-| `mast` | 3.4 | 2.6-4.2 | zweiter Mast 0.4 m tiefer (Verwindung) |
+
+LED-Zustand (A11, kein Regler-Parameter): `state.led={preset,color,int}` - Presets warm/neutral/kalt/gruen, freier Farbwähler, Helligkeit 0.2-1.5. Die Masten des Sonnensegels entfielen mit A2 (`mast` gestrichen).
 
 State + Parameter werden über `window.claude.hot.snapshot` gesichert (nur in claude.ai relevant, lokal ignorierbar).
 
 ## Offene Punkte (vom Nutzer zu bestätigen)
-1. Segel-Ankerpunkte: aktuell 1× OG-Dachecke + 2 Masten an Aussenkante x=7. Alternative: Masten an beiden freien Terrassenkanten.
-2. Schiebetür OG führt direkt auf den Balkon - bestätigen.
-3. Reale Modulhöhe und Herstellerdaten (Statik, Dämmung, Elektro).
+1. Segel-Anker: Terrassenecke und Balkonboden 1. OG sind Annahmen (balconyspezifische Halterung nicht belegt, `docs/research/segel.md`) - statische Anbindung durch den Bauingenieur bestätigen lassen.
+2. Keller: "weisse Wanne" bleibt Option (Bauingenieur bestätigen, `docs/research/keller.md`); Keller-Ø und -Tiefe sind Annahmen (F2: 2.2 m licht).
+3. Reale Modulhöhe und Herstellerdaten (Statik, Dämmung, Elektro); Pfostenraster als eigener Parameter (F5) erst mit Herstellerdaten.
 
 ## Backlog (Vorschlag, priorisiert)
 1. Fotorealismus lokal: HDRI + PBR-Texturen erledigt (Poly Haven, CC0, `src/assets/`, Fallback prozedural). Offen: glTF-Bäume statt Primitive - dafür braucht es eine geprüfte CC0-.glb-Quelle oder Blender für den Export.
-2. Treppenauge-Geländer im OG (Bodenöffnung der Spindeltreppe): der Dachaufbau mit Glas und Schiebetür ist in Phase 2 erledigt, die Geländerung der Bodenöffnung bleibt offen.
-3. Innenausbau (Küche, Bett, Sanitär-Objekte) als eigene Gruppe, ein-/ausblendbar.
-4. Erledigt (Phase 0): Code liegt in `src/js/{state,scene,materials,forest,assets,house,ui}.js`, Pixel-Diff je Extraktion gruen; danach optional Vite oder SvelteKit.
-5. Parameter mit Kostenrechner koppeln (Flächen, Geländerlänge, Segel, Terrasse → Kostenposten).
-6. Export: Screenshot-Button, Masse als CSV/JSON.
-7. Performance mobil: Schattenauflösung und Baumzahl nach Gerät.
+2. Innenausbau (Küche, Bett, Sanitär-Objekte) als eigene Gruppe, ein-/ausblendbar.
+3. Erledigt (Phase 0-3): Code in `src/js/{state,scene,materials,forest,assets,house,ui,metrics,costs}.js`; Datenmodell (metrics/costs) geteilt mit kosten.html; Pixel-Diff-Grün je Extraktion; danach optional Vite oder SvelteKit.
+4. Erledigt (Phase 3): Kosten-Sidebar mit Geometriemengen (A13), Ebenen-Toggles als Ghost (A12), Keller mit Haustechnik (A9), Treppe Keller→Aufbau (A7), Dachterrasse (A8), LED-Steuerung (A11), Masslinien nur Gebäudemasse (A14), UX/Mobil (A15), Flimmer-Gate + Performance-Budget (A16), Test-Presets (nacht/keller/dach/kosten).
+5. Export: Screenshot-Button, Masse als CSV/JSON.
+6. Pfostenraster-Parameter (F5) mit Herstellerdaten; Grundriss-Abgleich (docs/grundriss-plan.jpg, Nutzer-Messung ANNAHME ±3 cm).

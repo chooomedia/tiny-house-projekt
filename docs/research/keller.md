@@ -38,6 +38,12 @@ Tiefe ebenfalls als Annahme. Die Wanne bleibt im Modell einfarbig (Beton-Optik),
 Abdichtungsdetails; "weisse Wanne" bleibt Option zur Bestätigung durch den
 Bauingenieur.
 
+**Nachtrag Phase 3 (A9):** Luke und freistehendes Lüftungsrohr wurden entfernt
+(keine surface-Zugänge mehr); die Lüftung läuft als Schlitz in der geschlossenen
+Sanitär-Längsseite. Der Keller (Wanne `layers.cellar` + Haustechnik-Volumen in
+`layers.tech`, Ø-Regler `P.kel`, lichte Tiefe `KEL_T=2.2` m) existiert nur im
+Brücken-Layout, wo die Treppe, die ihn trägt, auch läuft.
+
 ## Offen
 
 - Runde Betonfertigteil-Schächte / Kellerschächte aus Betonfertigteilen: kein Hersteller

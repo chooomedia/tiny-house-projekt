@@ -35,6 +35,11 @@ in `src/js/house.js` bleibt unverändert, nur die Ankerpunkte bekommen Hardware-
 Die Sonnenmax-Lastwerte (200 kg / 7,8 kN Karabiner, 355/1400 kg Wantenspanner) stehen als
 dokumentierte Referenzwerte in der Doku, nicht im UI.
 
+**Nachtrag Phase 3 (A2):** Masten und Bodenhülsen wurden entfernt. Anker jetzt:
+Deckanker Terrassenecke (bündig im Deck), Balkonboden 1. OG und OG-Dachkante;
+Augplatte/Karabiner/Wantenspanner bleiben an allen drei Ecken (segel.md-Masse).
+Die statische Anbindung ist vom Bauingenieur zu bestätigen.
+
 ## Offen
 
 - Arbeitslast/Bruchlast für Wandhalterungen und Bodenhülsen: nur Wantenspanner
