@@ -14,6 +14,7 @@ const W=M.W,L=M.L,BAY=L/4,F=.14;
 // KEL_T (lichte Kellerhöhe, ANNAHME F2, docs/research/keller.md) kommt aus
 // metrics.js, damit Geometrie und Mengen dieselbe Quelle haben.
 const house=new THREE.Group();export const dims=new THREE.Group();scene.add(house,dims);
+export {house};
 // Ebenen (A12): Keller, Technik, Leitungen und Entwässerung als eigene Groups.
 // build() fürt sie nach house.clear() wieder ein; applyLevels() steuert
 // Sichtbarkeit und Ghost-Material. Leitungen bekommen in Schritt 17 ihre
@@ -210,7 +211,12 @@ export function build(){
  // verschieben - die BBox wird darum VOR dem Keller berechnet.
  const c=new THREE.Box3().setFromObject(house).getCenter(V3(0,0,0));
  house.position.set(-c.x,0,-c.z);house.updateMatrixWorld(true);
- const bb=new THREE.Box3().setFromObject(house);
+ // Masslinien (A14): nur die Gebäudemasse. Explizite BBox der Layout-Form
+ // (bridge/L: 7 x 10 m, Einzel: 7 x 3 m) statt setFromObject, damit Handlauf-
+ // und LED-Details sowie Keller/Leitungen nicht mitmessen. Die C-Auskragung
+ // (kr=2: 0.50 m, kr=3: 2.25 m, CLAUDE.md) ist Gebädefassade und bleibt
+ // enthalten; die Hoehe endet an der Aufbau-Deckel-Oberkante (2H + P.auf).
+ const bb=buildingBox().translate(house.position);
  // Technikkeller (A9, docs/research/keller.md + haustechnik.md): runder Schacht
  // unter Treppe/Sanitär, Ø P.kel (Annahme, Regler 2.2-3.4 m), lichte Tiefe KEL_T
  // (Annahme, F2). Die Wanne bleibt einfarbig in Beton-Optik; "weisse Wanne" ist
@@ -235,6 +241,11 @@ export function build(){
   // Sanitär-Längsseite statt freistehendem Rohr; 2 cm vor der Wandfläche,
   // damit er als aufgesetztes Gitter lesbar ist (versenkt wäre er unsichtbar).
   house.add(box(.5,.15,.04,mat.frame,2.0,.35,0,false));
+  // Keller-Ø-Label (A14): separat in der Keller-Ansicht (Ebene Keller an)
+  // statt in den Masslinien; das Label liegt in layers.cellar und folgt dem
+  // Toggle, damit es nicht durch den Boden scheint.
+  const kd=document.createElement('div');kd.className='dim';kd.textContent=`Keller-Ø ${P.kel.toFixed(2)} m (Annahme)`;
+  const klab=new CSS2DObject(kd);klab.position.set(sx,.5,sz);layers.cellar.add(klab);
  }
  // Erschliessung und Anlagengeometrie (A12/Schritt 17): Brunnen, Kleinklaeranlage
  // und PV als Annahmen-Geometrie; Rohrtrassen farbcodiert (Wasser/Abwasser/Strom,
@@ -272,6 +283,13 @@ export function build(){
  const mt=metrics(P,state);
  $('mods').textContent=mt.mods+(mt.mods>1?' Module':' Modul');$('area').textContent=mt.area+' m²';
  $('note').textContent=mt.module+info;
+}
+// Explizite BBox der Gebaeudemasse (A14): Haus-Koordinaten (vor der
+// Zentrierung), layoutabhaengig. bridge/L: x 0..L, z 0..L+W; Einzel: 7 x 3.
+// Die C-Auskragung (z0) bleibt in der BBox, weil sie reale Gebaedeflaeche ist.
+function buildingBox(){
+ const lay=state.layout,top=lay==='bridge',H=P.h;
+ return new THREE.Box3(V3(0,0,top?3-BAY*P.kr:0),V3(L,top?2*H+P.auf+.05:H+.05,lay==='one'?W:L+W));
 }
 function buildDims(bb){
  dims.traverse(o=>o.geometry?.dispose());dims.clear();

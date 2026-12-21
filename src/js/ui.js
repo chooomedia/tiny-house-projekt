@@ -6,7 +6,7 @@ import {$,QS,TEST,LAYOUTS,DEF,P,VIEWS,state,reduce,LED_PRESETS} from './state.js
 import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmrem,env,sun,QUAL} from './scene.js';
 import {mat,applyGlass} from './materials.js';
 import {assetsSettled,hdri,hdriEve} from './assets.js';
-import {build,updateRefl,applyLevels,lamps,leds,dims} from './house.js';
+import {build,updateRefl,applyLevels,lamps,leds,dims,house} from './house.js';
 import {metrics} from './metrics.js';
 // Kostenlogik ist shared mit kosten.html (Phase 3, Datenmodell): eine Quelle.
 import {D,chf,calc as calcAll} from './costs.js';
@@ -149,7 +149,7 @@ function start(d){
    // Freie Kamera/Ziel für Zusatz-Ansichten (Screenshots, kuenftige Test-Presets).
    window.__cam=camera;window.__ctrl=controls;
    // Szenen-Referenz fuer Debug-/Zusatztests (Level-Zaehlen, Geometrie-Checks).
-   window.__scene=scene;
+   window.__scene=scene;window.__house=house;
    window.__render=()=>{renderNow();labels.render(scene,camera)};
    window.__info=()=>({calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,textures:renderer.info.memory.textures,geometries:renderer.info.memory.geometries});
    window.__ok=1;window.__ready=true})();
