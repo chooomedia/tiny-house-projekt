@@ -59,7 +59,7 @@ async def main(base):
         await pg.wait_for_timeout(2500)
         await pg.screenshot(path=str(SHOTS / 'artifact-nacht.png'))
         await pg.evaluate(click, '#bMir')
-        for t in ('bau', 'cost', 'view'):
+        for t in ('bau', 'cost', 'plan', 'view'):
             await pg.evaluate(click, f'#t_{t}')
             await pg.wait_for_timeout(400)
         await pg.screenshot(path=str(SHOTS / 'artifact-klar.png'))
