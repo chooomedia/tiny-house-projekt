@@ -30,6 +30,28 @@ const ROAD=(()=>{const W=PATH.map(([x,z])=>[x+ORIGIN.x,z+ORIGIN.z]),o=[];for(let
 const ROAD_H=(()=>{const h=ROAD.map(([x,z])=>natural(x,z));return h.map((_,i)=>{let s=0,n=0;for(let j=Math.max(0,i-9);j<=Math.min(h.length-1,i+9);j++){s+=h[j];n++}return s/n})})();
 export function nearestRoad(x,z){let bi=0,bd=Infinity;for(let i=0;i<ROAD.length;i++){const d=(ROAD[i][0]-x)**2+(ROAD[i][1]-z)**2;if(d<bd){bd=d;bi=i}}return{d:Math.sqrt(bd),h:ROAD_H[bi]}}
 
+// Rasen in der Lichtung: leicht hügelig (Wellen ~16 m) und uneben (~4 m), zusammen
+// rund ±0.3 m (gestalterische Annahme). Am Lichtungsrand auf 0 ausgeblendet, damit
+// der Übergang zu height() stetig bleibt; Haus, Terrasse, Kies, Weg und Teich bleiben
+// eben (flats, Übergang über blend Meter).
+export const LAWN={amp:.5,scale:1/16,amp2:.22,scale2:1/4,fadeR0:27,fadeR1:TERRAIN.flatR,blend:2.2,road:2.4};
+// flats: [{c:[x,z],r}] Kreis oder [{rect:[x0,z0,x1,z1]}] Rechteck, Welt-Meter.
+// Liefert 0 (eben) bis 1 (volle Rasenwelle).
+export function flatWeight(x,z,flats=[]){
+ let w=smooth(0,LAWN.blend,nearestRoad(x,z).d-LAWN.road);
+ for(const f of flats){let d;
+  if(f.rect){const [x0,z0,x1,z1]=f.rect;d=Math.hypot(Math.max(x0-x,0,x-x1),Math.max(z0-z,0,z-z1))}
+  else d=Math.hypot(x-f.c[0],z-f.c[1])-f.r;
+  if(d<LAWN.blend)w=Math.min(w,smooth(0,LAWN.blend,d))}
+ return w;
+}
+export function lawn(x,z,flats=[]){
+ const r=Math.hypot(x,z);if(r>=LAWN.fadeR1)return 0;
+ const k=1-smooth(LAWN.fadeR0,LAWN.fadeR1,r);if(!k)return 0;
+ const w=flatWeight(x,z,flats);if(!w)return 0;
+ return k*w*(LAWN.amp*fbm(x*LAWN.scale+3.1,z*LAWN.scale-7.9,3)+LAWN.amp2*fbm(x*LAWN.scale2-5.3,z*LAWN.scale2+1.7,2));
+}
+
 // Geländehöhe: natürliche Höhe, im Wegkorridor auf das geglättete Wegprofil gezogen
 export function height(x,z){
  const n=natural(x,z);if(Math.hypot(x,z)<TERRAIN.flatR)return n;

@@ -8,8 +8,8 @@ import {$,P,state,M,SLAB,ORIGIN} from './state.js';
 import {scene,cubeCam,cubeCam2,renderer,MOB} from './scene.js';
 import {mat,boardUV,BOARD} from './materials.js';
 import {metrics,terrace,KEL,KEL_YF,KEL_YC} from './metrics.js';
-import {setGroundHole,ground,clearing} from './forest.js';
-import {studio,buildAccess,buildPond} from './site.js';
+import {setLawn,groundMats,clearing,grassVisible} from './forest.js';
+import {studio,buildAccess,buildPond,person} from './site.js';
 
 // Haus: alle Masse in Metern, Koordinaten vor dem Zentrieren
 const W=M.W,L=M.L,BAY=L/4,F=.14;
@@ -179,13 +179,14 @@ export const cylRef={hide:[],pos:null};
 export const kellerC=new THREE.Vector3();
 export const site={path:0,K:null};
 export function build(){
- house.traverse(o=>o.geometry?.dispose());house.clear();house.position.set(0,0,0);lamps.list=[];leds.list=[];
+ house.traverse(o=>{if(o.geometry&&!o.userData.keep)o.geometry.dispose()});house.clear();house.position.set(0,0,0);lamps.list=[];leds.list=[];
  // Die Level-Groups überleben den Clear nur als Referenzen; Kinder und
  // Anhängung werden frisch aufgebaut.
  for(const k in layers){layers[k].clear();house.add(layers[k])}
  cylRef.hide=[];cylRef.pos=null;site.K=null;
  const H=P.rh+SLAB,lay=state.layout,mods=[],R=P.stair/2,top=lay==='bridge';
  const sx=.2+R,sz=1.35+R,hole={r:R+.06};
+ let holeW=null;
  let info='';
  if(lay==='one')mods.push({x:0,z:0,lv:0,r:0,wet:true});
  else{
@@ -295,7 +296,7 @@ export function build(){
  // Polygon bestimmt das Boden-Loch; der Belag folgt in Schritt 5.
  if(top){
   const T=terrace(P),KX=T.kx,KZ=T.kz,rk=T.rk,seg=T.seg,yF=KEL_YF,yC=KEL_YC;site.K={x:KX,z:KZ,r:rk};kellerC.set(KX+OFF.x,(yF+yC)/2,KZ+OFF.z);
-  setGroundHole(seg.map(([x,z])=>[x+OFF.x,z+OFF.z]));
+  holeW=seg.map(([x,z])=>[x+OFF.x,z+OFF.z]);
   // Bodenfenster: drei Kreise (Referenz-Skizze), nur ausserhalb der Haus-
   // fusstrisse und innerhalb des Kellerkreises; lassen Licht in den Keller.
   const wins=T.wins;
@@ -334,7 +335,7 @@ export function build(){
   // Toggle, damit es nicht durch den Boden scheint.
   const kd=document.createElement('div');kd.className='dim';kd.textContent=`Keller Ø ${P.kel.toFixed(2)} m · ${(Math.PI*rk*rk).toFixed(0)} m² (Annahme)`;
   const klab=new CSS2DObject(kd);klab.position.set(KX+rk,-.2,KZ);layers.cellar.add(klab);
- }else setGroundHole(null);
+ }
  // Erschliessung und Anlagengeometrie (A12/Schritt 17): Brunnen, Kleinklaeranlage
  // und PV als Annahmen-Geometrie; Rohrtrassen farbcodiert (Wasser/Abwasser/Strom,
  // depthTest:false wie mat.line, X-Ray ueber Grund und Haus). Alle Masse sind
@@ -366,8 +367,18 @@ export function build(){
   line([V3(t.x,KEL_YF,t.z),V3(t.x,-1.5,t.z),V3(-6,-1.5,9),V3(-6,0,9)],mat.abwasser);
   line([V3(12,.5,3),V3(12,-1.5,3),V3(v.x,-1.5,v.z),V3(v.x,KEL_YF+.12,v.z)],mat.strom)}
  }
- {const sg=new THREE.Group();house.add(sg);site.path=buildAccess(sg);buildPond(sg,site.K)}
- const pers=mesh(new THREE.CapsuleGeometry(.22,1.36,4,10),mat.person);pers.position.set(L+1.6,.9,-.9);house.add(pers);
+ const sg=new THREE.Group();house.add(sg);site.path=buildAccess(sg);const pond=buildPond(sg,site.K);
+ // Massstabsfigur neben dem Kiesplatz, Blick zum Haus
+ const pers=person();pers.position.set(L+1.6,0,-.9);pers.rotation.y=-2.4;house.add(pers);
+ // Eingangsleuchte über der Tür (Abend/Nacht, applyLight über lamps.list); Werte Annahme
+ {const ex=ENTRY.a+ENTRY.lw/2,sp=new THREE.SpotLight(0xffd2a0,0,9,.8,.75,2);sp.position.set(ex,H-.3,-.3);sp.target.position.set(ex,0,-1.6);house.add(sp,sp.target,box(.3,.05,.12,mat.bollard,ex,H-.27,-.07,false));lamps.list.push(sp)}
+ // Rasen (Welt-Meter): eben an Haus, Kies, Keller, Teich und Anlagen; kein Gras auf
+ // Haus, Kies und Teich. Das Terrassenloch kommt als Polygon (holeW).
+ {const w=(x0,z0,x1,z1)=>[x0+OFF.x,z0+OFF.z,x1+OFF.x,z1+OFF.z],zEnd=lay==='one'?W:L+W;
+  const flats=[{rect:w(-.6,-7.4,L+.6,zEnd+.6)},{c:pond.c,r:pond.r},{c:pond.wf,r:1.2},{rect:w(9.2,.2,14.8,5.8)},{c:[9+OFF.x,-5+OFF.z],r:.6},{rect:w(-7.2,8.3,-4.8,9.7)}];
+  if(site.K)flats.push({c:[site.K.x+OFF.x,site.K.z+OFF.z],r:site.K.r+.4});
+  const nogo=[{rect:w(-.15,-6.95,L+.15,zEnd+.15)},{c:pond.c,r:2.35},{c:pond.wf,r:1}];
+  setLawn(holeW,flats,nogo)}
  buildDims(bb);
  applyLevels();
  const mt=metrics(P,state);
@@ -403,8 +414,10 @@ export function applyLevels(peek=null){
  // Keller-Ebene an: Boden, Lichtung und Terrassenbelag durchscheinend, damit das
  // Studio von aussen sichtbar wird (Röntgen wie im Referenz-Build).
  const x=(!!state.levels.cellar||peek==='cellar')&&state.layout==='bridge';
- for(const [m,o] of[[ground.material,.25],[mat.deckRound,.3]]){m.transparent=x;m.opacity=x?o:1;m.depthWrite=!x;m.needsUpdate=true}
- clearing.visible=!x;
+ for(const [m,o] of[...groundMats.map(g=>[g,.25]),[mat.deckRound,.3]]){m.transparent=x;m.opacity=x?o:1;m.depthWrite=!x;m.needsUpdate=true}
+ // Maske (Terrassenloch) bleibt; die Schwelle sinkt unter die Röntgen-Deckkraft.
+ for(const g of groundMats)g.alphaTest=x?.1:.5;
+ clearing.visible=!x;grassVisible(!x);
 }
 export function updateRefl(){
  house.visible=false;dims.visible=false;cubeCam.position.set(0,2,0);cubeCam.update(renderer,scene);house.visible=true;

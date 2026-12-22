@@ -43,12 +43,18 @@ async def main(base):
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch(args=ARGS)
-        pg = await b.new_page(viewport={'width': 1366, 'height': 800})
+        # reduced_motion: Gras und Wasser stehen still, sonst rendert die Seite
+        # dauernd und der Software-Renderer (SwiftShader) kommt mit Screenshots nicht nach.
+        pg = await b.new_page(viewport={'width': 1366, 'height': 800}, reduced_motion='reduce')
         pg.on('pageerror', lambda e: errs.append(f'pageerror: {e}'))
         pg.on('console', lambda m: errs.append(f'console: {m.text}')
               if m.type == 'error' and not any(i in m.text for i in IGNORE) else None)
         await pg.goto(f'{base}/index.html')
         await pg.wait_for_function('window.__ok === 1', timeout=120000)
+        # erst nach Bäumen, Texturen und Fahrzeug (schwere Frames im Software-Renderer)
+        await pg.wait_for_function('window.__settled === true', timeout=600000)
+        await pg.wait_for_timeout(3000)
+        pg.set_default_timeout(180000)
         click = "s => document.querySelector(s).click()"
         for name, sel in STEPS:
             await pg.evaluate(click, sel)

@@ -6,8 +6,10 @@
 import * as THREE from 'three';
 import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
 import {mulberry,PATH,M,ORIGIN} from './state.js';
-import {height} from './terrain.js';
+import {height,fbm} from './terrain.js';
+import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {mat,boardUV} from './materials.js';
+import {anim} from './anim.js';
 
 const {L}=M;
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z),V2=(x,y)=>new THREE.Vector2(x,y);
@@ -18,8 +20,15 @@ function label(text,p,grp){const d=document.createElement('div');d.className='di
 
 // Ringsegment (Pult), Winkel in der XZ-Ebene (x = cos, z = sin)
 function annulus(r0,r1,a0,a1,t){const s=new THREE.Shape(),n=40;for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n,p=[Math.cos(a)*r1,-Math.sin(a)*r1];i?s.lineTo(...p):s.moveTo(...p)}for(let i=n;i>=0;i--){const a=a0+(a1-a0)*i/n;s.lineTo(Math.cos(a)*r0,-Math.sin(a)*r0)}const g=new THREE.ExtrudeGeometry(s,{depth:t,bevelEnabled:false,curveSegments:24});g.rotateX(-Math.PI/2);return g}
-// Naturstein: verformte Kugel, deterministisch
-function rockGeo(r,seed,sy=.7){const R=mulberry(seed),g=new THREE.IcosahedronGeometry(r,2),p=g.attributes.position,v=new THREE.Vector3();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const k=1+(R()-.5)*.28;v.multiplyScalar(k);v.y*=sy;p.setXYZ(i,v.x,v.y,v.z)}g.computeVertexNormals();return g}
+// Naturstein: Kugel mit glatter Rauschverformung (fbm), deterministisch je seed;
+// mergeVertices für weiche Normalen ohne Facetten.
+function rockGeo(r,seed,sy=.7){let g=new THREE.IcosahedronGeometry(r,4);g.deleteAttribute('uv');g.deleteAttribute('normal');g=mergeVertices(g);const p=g.attributes.position,v=new THREE.Vector3(),o=seed*7.31;
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i);const n=v.clone().normalize(),k=1+fbm(n.x*1.6+o,n.y*1.6+n.z*1.3-o,3)*.6+Math.abs(fbm(n.x*4+n.z*3+o,n.y*4-o,3))*.35;v.multiplyScalar(k);v.y*=sy;if(v.y<-r*.25*sy)v.y=-r*.25*sy;p.setXYZ(i,v.x,v.y,v.z)}
+ g.computeVertexNormals();
+ // Farbe je Vertex: Grautöne aus Rauschen, Moos auf nach oben zeigenden Flächen
+ const nr=g.attributes.normal,c=new Float32Array(p.count*3),gr=new THREE.Color(),mo=new THREE.Color(.16,.22,.07);
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),f=fbm(x*3+o,z*3+y*2,3),l=.3+f*.32;gr.setRGB(l*.94,l*.96,l);const m=Math.max(0,Math.min(1,(nr.getY(i)-.55)*3+fbm(x*6-o,z*6,2)*2));gr.lerp(mo,m*.8);c.set([gr.r,gr.g,gr.b],i*3)}
+ g.setAttribute('color',new THREE.BufferAttribute(c,3));return g}
 const cylTheta=(a0,a1)=>[Math.PI/2-a1,a1-a0];
 
 // Mastering-Studio im runden Keller (Hinweis: runde Räume sind akustisch heikel,
@@ -108,13 +117,54 @@ export function buildAccess(g){
  for(const x of[-.97,.97])car.add(box(.1,.05,.06,mat.rackBody,x,1.02,.95,false));
  car.add(box(1.5,.035,.03,mat.ledWhite,0,.74,2.35,false),box(1.6,.04,.03,mat.ledRed,0,.86,-2.36,false));
  car.position.set(1.5,0,-2.65);g.add(car); // Nase unter der OG-Auskragung
+ carSlot.g=g;carSlot.proc=car;placeCar();
  // Ladestation mit Kabel
  const ch=new THREE.Group();ch.add(box(.3,1.45,.2,mat.frame,0,.725,0),box(.24,.5,.02,mat.carGlass,0,1.05,-.105,false));
  const ring=mesh(new THREE.TorusGeometry(.07,.012,8,32),mat.ledGreen,false);ring.position.set(0,1.38,-.11);ch.add(ring);
  ch.position.set(3.05,0,-.45);ch.rotation.y=-Math.PI/2;g.add(ch);
  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(2.94,.95,-.45),V3(2.78,.2,-.7),V3(2.6,.2,-1.0),V3(2.47,.8,-1.1)]),40,.018,6),mat.frame,false));
+ // Weglichter (Abend/Nacht): Poller alle 6 m am Wegrand bis rund 40 m, Lichtkegel
+ // als additive Scheibe statt echter Lichtquellen (Leistung, Annahme Abstand/Höhe).
+ {const c=new THREE.CatmullRomCurve3(PATH.map(p=>V3(p[0],0,p[1]))),n=Math.floor(Math.min(40,rb.len)/6);
+  for(let i=1;i<=n;i++){const t=c.getUtoTmapping(i*6/rb.len),p=c.getPoint(t),tg=c.getTangent(t),x=p.x+tg.z*(ROAD_W/2+.35),z=p.z-tg.x*(ROAD_W/2+.35),y=height(x+ORIGIN.x,z+ORIGIN.z);
+   g.add(box(.12,.7,.12,mat.frame,x,y+.35,z),box(.14,.08,.14,mat.bollard,x,y+.66,z,false));
+   const pl=mesh(new THREE.CircleGeometry(1.6,32),mat.pool,false);pl.rotation.x=-Math.PI/2;pl.position.set(x,y+.08,z);g.add(pl)}}
  return rb.len*ROAD_W+(PAD.x1-PAD.x0)*-PAD.z0;
 }
+
+// Fahrzeug: glTF-Modell "Car Concept" (Khronos, CC-BY-4.0, Logos entfernt,
+// tools/prepare-car.mjs, Nachweis in assets.json und unter Quellen). Bis es
+// geladen ist (oder falls es fehlt), bleibt das einfache Fahrzeug stehen.
+// Die Geometrie ist geteilt (userData.keep): build() gibt sie nicht frei.
+const carSlot={g:null,proc:null};let carModel=null;
+function placeCar(){
+ if(!carModel||!carSlot.g)return;
+ carSlot.proc.visible=false;const m=carModel.clone();m.position.copy(carSlot.proc.position);carSlot.g.add(m);
+}
+export const carSettled=(async()=>{
+ try{
+  const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all([import('three/addons/loaders/GLTFLoader.js'),import('three/addons/libs/meshopt_decoder.module.js')]);
+  const gl=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/models/car.glb');
+  gl.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.userData.keep=true;const m=o.material;m.envMapIntensity=1.2;if(m.iridescence)m.iridescence*=.3}});
+  carModel=gl.scene;placeCar();return true;
+ }catch(e){console.warn('Fahrzeugmodell nicht geladen, einfaches Fahrzeug bleibt:',e?.message||e);return false}
+})();
+
+// Massstabsfigur 1.75 m (Annahme), aus Drehkörpern: neutral wie in Architekturmodellen.
+export function person(){
+ const g=new THREE.Group(),lathe=(pts,m)=>mesh(new THREE.LatheGeometry(pts.map(([r,y])=>V2(r,y)),32),m);
+ const leg=s=>{const l=lathe([[.001,0],[.05,.01],[.055,.06],[.06,.45],[.07,.5],[.085,.86],[.1,.95],[.001,.96]],mat.person);l.position.x=s*.09;return l};
+ g.add(leg(-1),leg(1));
+ const tor=lathe([[.001,.9],[.16,.92],[.17,1.0],[.15,1.12],[.18,1.33],[.2,1.42],[.12,1.47],[.06,1.5],[.001,1.5]],mat.person);tor.scale.set(1,1,.62);g.add(tor);
+ const arm=s=>{const a=lathe([[.001,0],[.035,.02],[.04,.25],[.045,.3],[.05,.55],[.055,.6],[.001,.62]],mat.person);a.position.set(s*.22,.82,0);a.rotation.z=s*.06;return a};
+ g.add(arm(-1),arm(1));
+ const neck=lathe([[.045,1.48],[.05,1.56],[.001,1.57]],mat.person),head=mesh(new THREE.SphereGeometry(.1,32,20),mat.person);head.scale.set(.85,1.15,1);head.position.y=1.65;
+ g.add(neck,head);return g;
+}
+
+// Teich-Effekte (Ringwellen am Wasserfall): Holder, weil build() die Meshes ersetzt.
+const pondFx={rings:[]};
+anim.fns.push(t=>{pondFx.rings.forEach((r,i)=>{const k=((t*.55+i/pondFx.rings.length)%1);r.scale.setScalar(.35+k*1.1);r.material.opacity=.55*(1-k)})});
 
 // Teich mit kleinem Wasserfall vor der runden Terrasse (Schritt 11).
 // K = Kellerkreis {x,z,r}; ohne Keller (L/Einzel) ein fester Ersatzpunkt.
@@ -126,6 +176,11 @@ export function buildPond(g,K){
  for(let i=0;i<18;i++){const t=i/18*Math.PI*2,r=pr(t)+.12,o=mesh(rockGeo(.16+((i*7)%5)*.03,40+i,.6),mat.rock);o.position.set(PC[0]+Math.cos(t)*r*1.15,.08,PC[1]+Math.sin(t)*r*.85);g.add(o)}
  const WF=[PC[0]+dx*2.15,PC[1]+dz*2.15];
  for(const [y,r,s,o] of[[.25,.62,21,0],[.72,.48,22,.1],[1.12,.36,23,.05]]){const m=mesh(rockGeo(r,s,.75),mat.rock);m.position.set(WF[0]+dx*o,y,WF[1]+dz*o);g.add(m)}
- const fall=mesh(new THREE.PlaneGeometry(.34,1.05),mat.fall,false);fall.position.set(WF[0]-dx*.42,.62,WF[1]-dz*.42);fall.rotation.set(0,Math.atan2(-dx,-dz),0);fall.rotateX(-.12);g.add(fall);
- const foam=mesh(new THREE.CircleGeometry(.32,24),mat.foam,false);foam.rotation.x=-Math.PI/2;foam.position.set(WF[0]-dx*.62,.075,WF[1]-dz*.62);g.add(foam);
+ // Fallwasser: gebogenes Band (Wurfparabel weg vom Fels), Streifen fliessen nach unten
+ const fg=new THREE.PlaneGeometry(.34,1.05,1,14),fp=fg.attributes.position;for(let i=0;i<fp.count;i++){const t=(.525-fp.getY(i))/1.05;fp.setZ(i,.28*t*t)}fg.computeVertexNormals();
+ const fall=mesh(fg,mat.fall,false);fall.position.set(WF[0]-dx*.42,.62,WF[1]-dz*.42);fall.rotation.set(0,Math.atan2(-dx,-dz),0);fall.rotateX(-.12);g.add(fall);
+ const foam=mesh(new THREE.CircleGeometry(.32,24),mat.foam,false);foam.rotation.x=-Math.PI/2;foam.position.set(WF[0]-dx*.68,.075,WF[1]-dz*.68);g.add(foam);
+ pondFx.rings=[0,1,2].map(()=>{const r=mesh(new THREE.RingGeometry(.3,.34,48),mat.foam.clone(),false);r.rotation.x=-Math.PI/2;r.position.set(WF[0]-dx*.68,.076,WF[1]-dz*.68);g.add(r);return r});
+ // Ebene Fläche und Gras-Aussparung für den Rasen (Welt = lokal + ORIGIN)
+ return{c:[PC[0]+ORIGIN.x,PC[1]+ORIGIN.z],r:2.6,wf:[WF[0]+ORIGIN.x,WF[1]+ORIGIN.z]};
 }

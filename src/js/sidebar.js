@@ -2,7 +2,7 @@
 // Projektname, Flächenübersicht, Einstellungen, Kosten mit editierbaren Werten,
 // JSON-Export/-Import. Keine three-Abhängigkeit; Aufrufe in die 3D-Szene laufen
 // über das app-Objekt aus ui.js (verhindert Abhängigkeitskreise).
-import {$,state,P,DEF,LED_PRESETS,LAYOUTS,migrateParams} from './state.js';
+import {$,state,P,DEF,LED_PRESETS,LAYOUTS,migrateParams,reduce} from './state.js';
 import {quantities} from './metrics.js';
 import {D3D,calc3D,META,chf} from './costs.js';
 
@@ -48,7 +48,7 @@ const light=()=>state.night?'nacht':state.eve?'abend':'tag';
 export function sync(){
  $('lay').querySelectorAll('button').forEach(b=>{const on=b.dataset.l===state.layout;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  $('lightSeg').querySelectorAll('button').forEach(b=>{const on=b.dataset.t===light()&&!state.plan?.sun;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
- for(const [id,k] of[['bMir','mirror'],['bDim','dims'],['bAuto','auto']]){$(id).classList.toggle('on',state[k]);$(id).setAttribute('aria-pressed',state[k])}
+ for(const [id,k] of[['bMir','mirror'],['bDim','dims'],['bAuto','auto'],['bMot','motion']]){$(id).classList.toggle('on',state[k]);$(id).setAttribute('aria-pressed',state[k])}
  const kb=document.querySelector('#views [data-v=keller]'),db=document.querySelector('#views [data-v=dach]');kb.disabled=db.disabled=state.layout!=='bridge';
  $('side').hidden=!state.side;document.body.classList.toggle('so',state.side);$('bSide').setAttribute('aria-expanded',state.side);
  for(const t of['view','bau','cost','plan']){const on=state.tab===t,b=$('t_'+t);b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('tp_'+t).hidden=!on}
@@ -108,6 +108,8 @@ export function initSidebar(a){
  $('bMir').onclick=()=>{state.mirror=!state.mirror;app.glass();sync()};
  $('bDim').onclick=()=>{state.dims=!state.dims;app.dims();sync()};
  $('bAuto').onclick=()=>{state.auto=!state.auto;app.auto();sync()};
+ $('bMot').onclick=()=>{state.motion=!state.motion;app.invalidate();sync()};
+ $('bMot').hidden=reduce; // bei reduzierter Bewegung gibt es nichts zu schalten
  $('layers').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;state.levels[k]=e.target.checked;app.levels();app.badge?.('roentgen')});
  $('ledPre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.led.preset=b.dataset.p;state.led.color=b.dataset.c;syncPar();app.light()});
  $('side').addEventListener('input',e=>{const id=e.target.id||'';

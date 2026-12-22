@@ -30,9 +30,14 @@ export const hdriEve={rt:null};
 const hdriEveP=new Promise(res=>{new RGBELoader().load(ASSETS+'hdri/dark_autumn_forest_2k.hdr',t=>{hdriEve.rt=pmrem.fromEquirectangular(t);t.dispose();res()},undefined,()=>res())});
 // Repeat-Werte spiegeln die bisherigen prozeduralen Texturen (Annahme, per Screenshot nachjustiert)
 const loads=[hdriP,hdriEveP,
-quiet(loadSet(ASSETS+'tex/clad/').then(p=>applyPBR(mat.clad,p,2,1.5))),
+// Holz innen: Eiche (oak); aussen: dieselbe Eiche zu heller Lärche aufgehellt
+// (diffuse-light.jpg, tools/lighten-wood.py). Decks drehen die Bretter um 90°.
 quiet(loadSet(ASSETS+'tex/oak/').then(p=>{applyPBR(mat.floor,p,4,2);applyPBR(mat.floorX,retiling(p,.6,.6))})),
-quiet(loadSet(ASSETS+'tex/deck/').then(p=>applyPBR(mat.deck,p,3,3))),
+quiet(Promise.all([loadTex(ASSETS+'tex/oak/diffuse-light.jpg',1),loadTex(ASSETS+'tex/oak/roughness.jpg'),loadTex(ASSETS+'tex/oak/normal.jpg')]).then(p=>{
+ applyPBR(mat.clad,retiling(p,2,1.5));
+ const turn=(rx,ry)=>retiling(p,rx,ry).map(t=>{t.rotation=Math.PI/2;return t});
+ applyPBR(mat.deck,turn(3,3));applyPBR(mat.deckRound,turn(.8,.8));
+})),
 quiet(loadSet(ASSETS+'tex/ground/').then(p=>applyPBR(ground.material,p,200))),
 // Stahl und Rahmen behalten ihre Farbe, bekommen nur Oberflächendetail
 quiet(Promise.all([loadTex(ASSETS+'tex/steel/roughness.jpg'),loadTex(ASSETS+'tex/steel/normal.jpg')]).then(([r,n])=>{r.repeat.set(3,3);n.repeat.set(3,3);for(const m of[mat.steel,mat.frame]){m.roughnessMap=r;m.normalMap=n;m.roughness=1;m.needsUpdate=true}}))];

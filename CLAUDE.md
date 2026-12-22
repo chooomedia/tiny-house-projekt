@@ -13,7 +13,7 @@ Interaktiver 3D-Konfigurator für ein modulares Tiny House (3 Module à 7 × 3 m
 ## Struktur
 ```
 src/index.html     3D-Konfigurator-Shell: Markup, Styles, Importmap, Bootstrap
-src/js/            ES-Module ohne Build-Pipeline: state, scene, materials, forest, assets, site, house, metrics, costs,
+src/js/            ES-Module ohne Build-Pipeline: state, scene, materials, forest, grass, anim, assets, site, house, metrics, costs,
                    sidebar, plan, ui; reine Module consts, terrain, finance, sun, geoadmin, score, planexport; Modal planung
 src/kosten.html    Kostenrechner, Standort-Check, Vorgangsmodell (Vanilla JS)
 src/planung.html   Testseite des Planungs-Modals (im 3D-Konfigurator über Planung-Tab geöffnet)
@@ -30,6 +30,8 @@ tools/licenses.mjs Erzeugt src/assets/LICENSES.md aus assets.json
 tools/audit-assets.py Prüft Manifest, Dateivollständigkeit und LICENSES.md
 tools/ui-smoke.py  Smoke-Test der Oberfläche (Render-Schleife, Tabs, Layouts, Licht; Fehler = rot)
 tools/planung-smoke.py  Smoke-Test Planungs-Modal (geo.admin gemockt, offline)
+tools/lighten-wood.py Hellt CC0-Holz zu heller Lärche auf (Gradient-Map)
+tools/prepare-car.mjs Bereitet das Fahrzeugmodell auf (Logos weg, WebP, Meshopt)
 tools/serve.mjs    Lokaler Server ohne Abhängigkeiten (src/ + node_modules, --offline)
 tools/devserver.py Startet serve.mjs für die Tests bei Bedarf (geteilt von shot.py, ui-smoke.py und planung-smoke.py)
 package.json       Gepinnte JS-Pakete und npm-Skripte; requirements-dev.txt für Python
@@ -94,10 +96,14 @@ sie neu.
 - Performance (A16): Render-on-demand (`dirty`-Flag bei Tween/Damping/Eingabe/Licht/Layout, `setAnimationLoop` rendert nur bei Änderung); Qualitätsstufen über `QUAL` in `scene.js` (dPR, Schattenauflösung, Bloom halbe Auflösung mobil, Baumzahl); `shadowMap.autoUpdate=false` mit `needsUpdate` bei applyLight/build; Schatten erst nach der Spiegelkamera neu berechnen. Flimmer-Gate in shot.py (zweiter Frame nach 0.5° Orbit, isolierte Cluster) + `renderer.info` ins Report-JSON.
 - Masslinien (A14): `buildingBox()` in `house.js` ist die explizite BBox der Layout-Form (bridge/L 7 × 10 m inkl. C-Auskragung, Einzel 7 × 3 m, Höhe bis Aufbau-Deckel 2H + `P.auf`); Handlauf-/LED-Details, Keller und Leitungen messen nicht mit. Keller-Ø-Label separat in der Keller-Ansicht (`layers.cellar`).
 - 1 Einheit = 1 Meter. Renderer: ACES-Tonemapping, PCFSoft-Schatten, Sky-Shader + PMREM als Umgebungslicht.
-- Spiegelglas: `CubeCamera` (512) rendert die Szene ohne Haus, `mat.glass.envMap` nutzt das Ergebnis. Neu rendern über `updateRefl()` nach jedem Umbau/Lichtwechsel.
+- Spiegelglas: `CubeCamera` (Desktop 1024, mobil 512, HalfFloat gegen Clipping) rendert die Szene ohne Haus, `mat.glass.envMap` nutzt das Ergebnis. Neu rendern über `updateRefl()` nach jedem Umbau/Lichtwechsel. Tonemapping bleibt ACES (AgX getestet: wirkte flau).
 - Texturen prozedural per Canvas (`tex`, `boards`, `speckle`), weil die claude.ai-Vorschau keine externen Bilder laden darf. Lokal/selbst gehostet können PBR-Texturen und HDRI genutzt werden.
 - Fotorealismus: CC0-Assets aus `src/assets/` werden asynchron nachgeladen (`loadTex`, `loadSet`, `applyPBR`, `quiet` in `src/js/assets.js`). Fehlt ein Asset, bleibt die prozedurale Textur bzw. der Sky-PMREM stehen - die claude.ai-Vorschau läuft dadurch automatisch im Fallback. HDRI (`assets/hdri/`) liefert `scene.environment`, der Sky-Shader bleibt sichtbarer Hintergrund.
 - Gelände (`terrain.js`, rein, getestet): `height(x,z)` in Welt-Metern, flache Lichtung bis 34 m, Hügel aus fBm-Gradientenrauschen bis 16 m Amplitude (gestalterische Annahme), Zufahrt als eingeebneter Korridor mit geglättetem Längsprofil. `forest.js`: flache Scheibe mit Terrassenloch plus Hügelring; Bäume, Kiesweg (`site.js`) folgen der Höhe.
+- Rasen (`forest.js` `setLawn`, `grass.js`): Polarnetz bis 34 m mit `lawn()` aus `terrain.js` (Wellen ±0.3 m, Annahme), eben an Haus, Kies, Keller, Teich, Anlagen und Weg (`flats`); Terrassenloch per Alpha-Maske in Weltkoordinaten. Gras: InstancedMesh aus Büscheln (8 Halme, 0.08-0.18 m), Wind im Vertex-Shader, eigene Ebene `GRASS_LAYER` (keine Spiegel-, Schatten-, Raycast-Kosten), Dichte nach Abstand, mobil 40 %.
+- Bewegung (`anim.js`): Gras im Wind und Wasser (Wellen-Normalen, fliessendes Fallwasser, Ringwellen) laufen mit höchstens 30 Bildern/s, nur mit Schalter "Bewegung" (`state.motion`, mobil aus) und ohne `prefers-reduced-motion`; sonst Render-on-demand. Testmodus: t = 0.
+- Fahrzeug: `assets/models/car.glb` (Car Concept, Khronos, CC-BY-4.0, Logos entfernt, Nachweis unter Ansicht > Quellen), Meshopt-Decoder im GLTFLoader; bis zum Laden bleibt das einfache Fahrzeug. Massstabsfigur aus Drehkörpern (1.75 m). Weglichter: Poller alle 6 m mit additivem Lichtkegel, Eingangs-Spot; nur Abend/Nacht.
+- Holz aussen: Eiche (Poly Haven) zu heller Lärche aufgehellt (`tex/oak/diffuse-light.jpg`) für Fassade, Deck und runde Terrasse.
 - Wald: InstancedMesh (Fichten, Laubbäume, Büsche), deterministischer Zufall `mulberry(seed)`. Sofort Low-Poly; `upgradeTrees()` ersetzt alles durch EZ-Tree (github.com/dgreenheck/ez-tree, MIT; Rinden CC0 von Poly Haven und texturecan, Blätter MIT) in zwei Detailstufen: voll bis `EZ_R` (55 m, mobil 40 m, wirft Schatten), reduziert dahinter und für Büsche. Budget Wald rund 2.7 Mio. Dreiecke Desktop. Lädt der 4-MB-Build nicht, bleiben die Low-Poly-Bäume; der Testmodus wartet auf das Ergebnis.
 
 ### Koordinaten und Geometrie (vor dem Zentrieren)

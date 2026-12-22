@@ -4,32 +4,57 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {mulberry,PATH,ORIGIN} from './state.js';
 import {scene,QUAL,MOB} from './scene.js';
-import {height,TERRAIN} from './terrain.js';
-import {tGround,tGrass,tFade} from './materials.js';
+import {height,lawn,TERRAIN} from './terrain.js';
+import {tGround,tGrass} from './materials.js';
+import {buildGrass,grassVisible} from './grass.js';
 
-// Boden und Lichtung (mit Aussparung über dem Keller, Phase 4 Schritt 4).
-// discGeo erzeugt eine Scheibe mit optionalem Polygon-Loch; die UVs werden
-// über die Position normalisiert, damit die Textur am Lochrand nicht springt.
-function discGeo(R,h,seg){const s=new THREE.Shape();s.absarc(0,0,R,0,Math.PI*2,false);if(h)s.holes.push(new THREE.Path(h.map(([x,z])=>new THREE.Vector2(x,-z))));
- const g=new THREE.ShapeGeometry(s,seg),uv=g.attributes.uv,ps=g.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,ps.getX(i)/(2*R)+.5,ps.getY(i)/(2*R)+.5);g.rotateX(-Math.PI/2);return g}
-// Flache Scheibe bis zum Rand der Lichtung (mit Loch für die Terrasse), aussen ein
-// Ring mit den Hügeln aus terrain.js. Ringradien wachsen nach aussen (fein nah, grob fern).
-const GR=TERRAIN.flatR,groundMat=new THREE.MeshStandardMaterial({map:tGround,roughness:1});
-export const ground=new THREE.Mesh(discGeo(GR,null,72),groundMat);
+// Boden: Hügelring (terrain.js) und in der Lichtung ein Rasen-Netz (Polarnetz mit
+// leichter Welle aus lawn()). UVs wie die Hügel (x/UVS+.5), dadurch nahtlos am Rand.
+// Das Terrassenloch schneidet eine Alpha-Maske in Weltkoordinaten statt der
+// Geometrie (alphaTest), damit das Netz gleichmässig bleibt und der Rand sauber ist.
+const GR=TERRAIN.flatR,UVS=840;
+const mask=document.createElement('canvas');mask.width=mask.height=MOB?512:1024;
+const maskTex=new THREE.CanvasTexture(mask);maskTex.colorSpace=THREE.NoColorSpace;
+{const k=UVS/(2*GR),u0=.5-GR/UVS;maskTex.repeat.set(k,k);maskTex.offset.set(-u0*k,-u0*k)}
+const groundMat=new THREE.MeshStandardMaterial({map:tGround,roughness:1,alphaMap:maskTex,alphaTest:.5});
+function lawnGeo(flats){
+ const NR=MOB?60:96,NT=MOB?192:320,pos=[0,lawn(0,0,flats),0],uv=[.5,.5],col=[1,1,1,1],idx=[];
+ for(let i=1;i<=NR;i++){const r=GR*i/NR,al=1-Math.min(1,Math.max(0,(r-27)/8));
+  for(let j=0;j<NT;j++){const a=j/NT*Math.PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r;pos.push(x,lawn(x,z,flats),z);uv.push(x/UVS+.5,-z/UVS+.5);col.push(1,1,1,al*al*(3-2*al))}}
+ for(let j=0;j<NT;j++)idx.push(0,1+(j+1)%NT,1+j);
+ for(let i=1;i<NR;i++)for(let j=0;j<NT;j++){const a=1+(i-1)*NT+j,b=1+(i-1)*NT+(j+1)%NT,c=a+NT,d=b+NT;idx.push(a,b,c,b,d,c)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(col,4));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+export const ground=new THREE.Mesh(lawnGeo([]),groundMat);
 ground.receiveShadow=true;scene.add(ground);
 function hillsGeo(r0,r1,nr,nt){
  const pos=[],uv=[],idx=[];
- for(let i=0;i<=nr;i++){const r=r0+(r1-r0)*(i/nr)**1.7;for(let j=0;j<=nt;j++){const a=j/nt*Math.PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r;pos.push(x,height(x,z),z);uv.push(x/(2*420)+.5,-z/(2*420)+.5)}}
+ for(let i=0;i<=nr;i++){const r=r0+(r1-r0)*(i/nr)**1.7;for(let j=0;j<=nt;j++){const a=j/nt*Math.PI*2,x=Math.cos(a)*r,z=Math.sin(a)*r;pos.push(x,height(x,z),z);uv.push(x/UVS+.5,-z/UVS+.5)}}
  for(let i=0;i<nr;i++)for(let j=0;j<nt;j++){const a=i*(nt+1)+j,b=a+nt+1;idx.push(a,a+1,b,a+1,b+1,b)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
 }
 export const hills=new THREE.Mesh(hillsGeo(GR,420,MOB?70:110,MOB?192:320),groundMat);
 hills.receiveShadow=true;scene.add(hills);
-export const clearing=new THREE.Mesh(discGeo(36,null,72),new THREE.MeshStandardMaterial({map:tGrass,alphaMap:tFade,transparent:true,depthWrite:false,roughness:1}));
-clearing.position.y=.02;clearing.receiveShadow=true;scene.add(clearing);
-// Loch nur neu bauen, wenn sich das Polygon ändert (schlanker Cache).
-let lastHole='';
-export function setGroundHole(h){const k=h?h.length+':'+h[0].join()+h[h.length>>1].join():'';if(k===lastHole)return;lastHole=k;ground.geometry.dispose();ground.geometry=discGeo(GR,h,96);clearing.geometry.dispose();clearing.geometry=discGeo(36,h,96)}
+// Grüne Rasenschicht über dem Waldboden: gleiche Geometrie, Deckkraft über die
+// Vertex-Alpha zum Waldrand ausgeblendet, Terrassenloch über dieselbe Maske.
+tGrass.repeat.set(UVS/3,UVS/3);
+export const clearing=new THREE.Mesh(ground.geometry,new THREE.MeshStandardMaterial({map:tGrass,vertexColors:true,alphaMap:maskTex,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+clearing.receiveShadow=true;scene.add(clearing);
+export const groundMats=[groundMat];
+// Rasen, Loch und Gras nur neu bauen, wenn sich Loch oder ebene Flächen ändern.
+// hole: Terrassen-Polygon in Welt-Metern; flats: eben zu haltende Flächen (lawn);
+// nogo: Flächen ohne Gras (Haus, Kies, Teich). Rückgabe: Anzahl Grasbüschel.
+let lastKey='',grassN=0;
+export function setLawn(hole,flats=[],nogo=[]){
+ const key=JSON.stringify([hole,flats,nogo]);if(key===lastKey)return grassN;lastKey=key;
+ const g=mask.getContext('2d'),N=mask.width,px=v=>(v+GR)/(2*GR)*N;
+ g.fillStyle='#fff';g.fillRect(0,0,N,N);
+ if(hole){g.fillStyle='#000';g.beginPath();hole.forEach(([x,z],i)=>i?g.lineTo(px(x),px(z)):g.moveTo(px(x),px(z)));g.closePath();g.fill()}
+ maskTex.needsUpdate=true;
+ const old=ground.geometry;ground.geometry=clearing.geometry=lawnGeo(flats);old.dispose();
+ grassN=buildGrass(hole,nogo,flats);return grassN;
+}
+export {grassVisible};
 
 // Wald (instanziert). Jeder Platz wird gemerkt (Matrix, Streuung k, Abstand r).
 // Sofort sichtbar sind Low-Poly-Formen; upgradeTrees() ersetzt sie durch

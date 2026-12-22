@@ -8,6 +8,8 @@ import {mat,applyGlass} from './materials.js';
 import {assetsSettled,hdri,hdriEve} from './assets.js';
 import {build,updateRefl,applyLevels,lamps,leds,dims,house,kellerC,site} from './house.js';
 import {upgradeTrees} from './forest.js';
+import {carSettled} from './site.js';
+import {tick} from './anim.js';
 import {initSidebar,syncAll,sync,renderAreas,renderCost} from './sidebar.js';
 import {initPlan,renderPlan,sunNow,walkStart,walkTick,walking,onBuild,badge,planExport,planImport,PLAN_DEF} from './plan.js';
 
@@ -71,6 +73,7 @@ function applyLight(){
  hemi.intensity=n?.12:e?.22:.6;renderer.toneMappingExposure=n?.9:e?.8:.62;
  scene.fog=new THREE.FogExp2(n?0x0a0f14:e?0xb98a6c:0xb5c3c6,n?.02:e?.011:.009);
  lamps.list.forEach(l=>l.intensity=n?60:e?45:0);mat.panel.emissiveIntensity=n?3.5:e?2.5:0;
+ mat.bollard.emissiveIntensity=n?6:e?3:0;mat.pool.opacity=n?.55:e?.3:0;
  // LED-Farbe und -Helligkeit aus state.led (A11); die Basis-Intensität kommt
  // vom Lichtmodus, state.led.int ist ein zusätzlicher Faktor.
  mat.led.emissive.set(state.led.color);mat.cove.color.set(state.led.color).multiplyScalar(1.4);mat.led.emissiveIntensity=(n?4:e?2:0)*(state.led.int??1);leds.list.forEach(o=>o.visible=e||n);if(e||n)ensureComposer();
@@ -115,7 +118,7 @@ function start(d){
  if(!['view','bau','cost','plan'].includes(state.tab))state.tab='view';
  try{const nm=localStorage.getItem('th3d-name');if(nm!==null&&!d?.name)state.name=nm}catch{}
  if(typeof state.name!=='string')state.name='Tiny House im Wald';
- if(TEST)Object.assign(state,{layout:'bridge',eve:false,night:false,mirror:true,dims:true,auto:false,side:false,tab:'view',name:'Tiny House im Wald',plan:null}),Object.assign(P,DEF);
+ if(TEST)Object.assign(state,{layout:'bridge',eve:false,night:false,mirror:true,dims:true,auto:false,motion:false,side:false,tab:'view',name:'Tiny House im Wald',plan:null}),Object.assign(P,DEF);
  // Test-Presets: ?s=<json> setzt state-Felder NACH dem harten Reset; cost:true öffnet die Kosten in der Seitenleiste.
  if(TEST){const s=QS.get('s');if(s){try{const o=JSON.parse(s);if(o.cost){state.side=true;state.tab='cost'}delete o.cost;Object.assign(state,o)}catch(e){}}}
  initSidebar(app);initPlan(app);
@@ -128,7 +131,7 @@ function start(d){
   // Genau ein Frame nach allen Assets und Fonts: kein Loop, kein Tween, keine Damping-Reste
   const k=VIEWS[QS.get('view')]?QS.get('view'):'ecke';
   go(k,true);$('load').remove();
-  (async()=>{await assetsSettled;await treesSettled;await document.fonts.ready;
+  (async()=>{await assetsSettled;await treesSettled;await carSettled;await document.fonts.ready;updateRefl();renderer.shadowMap.needsUpdate=true;
    controls.update();renderNow();labels.render(scene,camera);scaleTxt();
    // Flimmer-Gate-Hook (tools/shot.py, A16): minimal um das Ziel orbit,
    // erneut rendern und renderer.info auslesen - nur im Testmodus.
@@ -143,12 +146,20 @@ function start(d){
   return;
  }
  go('ecke',true);
- let first=true;
+ let first=true,lastA=0;
+ // Gras und Wasser bewegen sich nur mit Schalter "Bewegung" und ohne
+ // prefers-reduced-motion; reine Animations-Frames höchstens 30 pro Sekunde
+ // (Strom sparen), Eingaben weiter 60. Ohne Bewegung bleibt Render-on-demand.
+ const ANIM=!reduce;
+ carSettled.then(ok=>{if(ok){updateRefl();renderer.shadowMap.needsUpdate=true;dirty=true}});
+ // Alles nachgeladen (Texturen, Bäume, Fahrzeug): Signal für Smoke-Tests
+ Promise.allSettled([assetsSettled,treesSettled,carSettled]).then(()=>{window.__settled=true});
  // Render-on-demand (A16): gerendert wird nur bei Tween, Damping-Reste,
  // Benutzereingabe oder dirty-Flag - im Stillstand bleibt die GPU idle.
  renderer.setAnimationLoop(now=>{
   if(tw){let t=Math.min(1,(now-tw.s)/900);t=t<.5?2*t*t:1-((-2*t+2)**2)/2;camera.position.lerpVectors(tw.p0,tw.p1,t);controls.target.lerpVectors(tw.t0,tw.t1,t);if(t>=1)tw=null;dirty=true}
   if(walking()&&walkTick(now))dirty=true;
+  if(ANIM&&state.motion&&!document.hidden&&now-lastA>=33){lastA=now;tick(now/1000);dirty=true}
   const moved=walking()?false:controls.update();
   if(dirty||moved||(state.auto&&!walking())){dirty=false;renderNow();labels.render(scene,camera);scaleTxt();scaleHint()}
   if(first){first=false;window.__ok=1;const l=$('load');l.style.opacity=0;setTimeout(()=>l.remove(),500)}

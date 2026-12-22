@@ -52,9 +52,12 @@ export const sun=new THREE.Vector3();
 export const aniso=renderer.capabilities.getMaxAnisotropy();
 
 // Spiegelung: Würfelkamera sieht den Wald
-export const cubeRT=new THREE.WebGLCubeRenderTarget(512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+// HalfFloat hält helle Himmels- und Sonnenwerte in der Spiegelung (kein Clipping bei 1.0),
+// Auflösung nach Qualitätsstufe.
+const CUBE={generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,type:THREE.HalfFloatType};
+export const cubeRT=new THREE.WebGLCubeRenderTarget(MOB?512:1024,CUBE);
 export const cubeCam=new THREE.CubeCamera(.5,1500,cubeRT);scene.add(cubeCam);
 // Zweite Würfelkamera im Glaszylinder auf dem Dach (Phase 4, Schritt 9): der
 // Zylinder spiegelt seine Umgebung von dort, nicht vom Hauszentrum aus.
-export const cubeRT2=new THREE.WebGLCubeRenderTarget(512,{generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter});
+export const cubeRT2=new THREE.WebGLCubeRenderTarget(512,CUBE);
 export const cubeCam2=new THREE.CubeCamera(.3,1500,cubeRT2);scene.add(cubeCam2);
