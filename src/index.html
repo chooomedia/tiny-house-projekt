@@ -134,12 +134,12 @@ button.full{width:100%;background:rgba(255,255,255,.06);margin-bottom:6px}
 #toast:empty{display:none}
 .hs{pointer-events:auto;font:700 13px Archivo,sans-serif;color:#06210f;background:var(--acc);border:2px solid #fff;border-radius:50%;width:30px;height:30px;min-height:30px;min-width:30px;padding:0;box-shadow:0 2px 10px rgba(0,0,0,.4)}
 .hs.seen{background:#dfe7e1}
-#walkUi{left:50%;bottom:12px;transform:translateX(-50%);display:grid;gap:8px;padding:10px;width:min(560px,calc(100% - 24px))}
+#walkUi{left:50%;bottom:12px;transform:translateX(-50%);display:grid;justify-items:center;gap:8px;width:min(560px,calc(100% - 24px));pointer-events:none}#walkUi>*{pointer-events:auto}#wPanel{display:grid;gap:8px;padding:10px;width:100%}#wPanel[hidden]{display:none}.wTop{padding:6px}#walkUi #wTog[aria-expanded=true]{background:var(--acc);color:#06210f}
 #walkUi[hidden]{display:none}
 #walkUi .wr{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 #walkUi .wr button{background:rgba(255,255,255,.08)}#walkUi .wr button.on{background:var(--acc);color:#06210f}
-#wInfo{font-size:13.5px;margin:0}#wInfo:empty{display:none}
-body.walk .bar,body.walk #bSide,body.walk #side{display:none}
+#wInfo{font-size:13.5px;margin:0;padding:10px 12px;cursor:pointer}#wInfo:empty{display:none}
+body.walk .bar,body.walk #bSide,body.walk #side,body.walk .hud.tl{display:none}
 @media (max-width:700px){#toast{bottom:calc(62vh + 64px)}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media (max-width:700px){#side{top:auto;left:0;right:0;bottom:0;width:100%;height:62vh;border-radius:16px 16px 0 0}body.so .bar{left:50%;bottom:calc(62vh + 8px)}.chip{gap:9px;padding:8px 11px}.chip .scl{display:none}.areas dt:not(.t),.areas dd:not(.t){display:none}.areas .gap{margin-top:0}}
@@ -233,11 +233,14 @@ body.walk .bar,body.walk #bSide,body.walk #side{display:none}
 </nav>
 
 <div class="hud box" id="toast" role="status" aria-live="polite"></div>
-<div class="hud box" id="walkUi" hidden aria-label="Begehung">
- <p id="wInfo"></p>
- <div class="wr" id="wLv" role="group" aria-label="Ebene"></div>
- <div class="wr"><button type="button" data-m="l" aria-label="Nach links drehen">⟲</button><button type="button" data-m="f" aria-label="Vorwärts">▲</button><button type="button" data-m="b" aria-label="Rückwärts">▼</button><button type="button" data-m="r" aria-label="Nach rechts drehen">⟳</button><button type="button" id="wExit">Begehung beenden</button></div>
- <p class="note">Ziehen: umschauen · Pfeile/WASD: gehen · i: Info</p>
+<div class="hud" id="walkUi" hidden aria-label="Begehung">
+ <p id="wInfo" class="box" title="Antippen zum Schliessen"></p>
+ <div id="wPanel" class="box" hidden>
+  <div class="wr" id="wLv" role="group" aria-label="Ebene"></div>
+  <div class="wr"><button type="button" data-m="l" aria-label="Nach links drehen">⟲</button><button type="button" data-m="f" aria-label="Vorwärts">▲</button><button type="button" data-m="b" aria-label="Rückwärts">▼</button><button type="button" data-m="r" aria-label="Nach rechts drehen">⟳</button></div>
+  <p class="note">Ziehen: umschauen · Pfeile/WASD: gehen · i: Info</p>
+ </div>
+ <div class="wr box wTop"><button type="button" id="wTog" aria-expanded="false" aria-controls="wPanel">Steuerung</button><button type="button" id="wExit" aria-label="Begehung beenden">✕</button></div>
 </div>
 <script>setTimeout(()=>{const lt=document.getElementById('lt');if(!window.__ok&&lt)lt.textContent='3D konnte nicht geladen werden. Seite neu laden oder WebGL im Browser aktivieren.'},20000)</script>
 <script type="module">

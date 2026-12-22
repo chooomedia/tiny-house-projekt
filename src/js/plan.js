@@ -180,9 +180,9 @@ export function walkStart(){
  if(walk.on)return;const c=app.camera;walk.on=true;walk.saved={p:c.position.clone(),t:app.controls.target.clone(),auto:state.auto};
  state.auto=false;app.controls.enabled=false;app.controls.autoRotate=false;app.stopTween();c.near=.05;c.updateProjectionMatrix();
  document.body.classList.add('walk');$('walkUi').hidden=false;$('wInfo').textContent='';app.setDims(false);
- buildHot();hotG.visible=true;
+ $('wPanel').hidden=true;$('wTog').setAttribute('aria-expanded',false);buildHot();hotG.visible=true;
  $('wLv').innerHTML=walkLevels().map(([n],i)=>`<button type="button" data-lv="${i}">${n}</button>`).join('');
- walkTo(1);badge('begehung');$('wExit').focus();
+ walkTo(1);badge('begehung');$('wTog').focus();
 }
 function walkEnd(){
  if(!walk.on)return;const c=app.camera;walk.on=false;walk.keys={};hotG.visible=false;
@@ -241,11 +241,11 @@ export function initPlan(a){
  $('bPlanModal').onclick=e=>import('./planung.js').then(m=>m.openPlanning({tab:'fin',amount:cost.tot,trigger:e.currentTarget}));
  // Begehung
  $('walkUi').addEventListener('click',e=>{const i=e.target.closest('button')?.dataset.lv;if(i!=null)walkTo(+i)});
- $('wExit').onclick=walkEnd;
+ $('wExit').onclick=walkEnd;$('wTog').onclick=()=>{const p=$('wPanel'),o=p.hidden;p.hidden=!o;$('wTog').setAttribute('aria-expanded',o)};$('wInfo').onclick=()=>{$('wInfo').textContent=''};
  for(const b of $('walkUi').querySelectorAll('[data-m]')){const m=b.dataset.m,on=v=>ev=>{ev.preventDefault();walk.keys[m]=v;app.invalidate()};
   b.addEventListener('pointerdown',on(true));for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,on(false))}
  const KEYMAP={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'l',ArrowRight:'r',KeyA:'sl',KeyD:'sr'};
- addEventListener('keydown',e=>{if(!walk.on||e.target.closest('input,select,textarea'))return;if(e.key==='Escape'){walkEnd();return}const m=KEYMAP[e.code];if(m){walk.keys[m]=true;app.invalidate();e.preventDefault()}});
+ addEventListener('keydown',e=>{if(!walk.on||e.target.closest('input,select,textarea'))return;if(e.key==='Escape'){if(!$('wPanel').hidden){$('wPanel').hidden=true;$('wTog').setAttribute('aria-expanded',false)}else walkEnd();return}const m=KEYMAP[e.code];if(m){walk.keys[m]=true;app.invalidate();e.preventDefault()}});
  addEventListener('keyup',e=>{const m=KEYMAP[e.code];if(m)walk.keys[m]=false});
  const cv=a.renderer.domElement;
  cv.addEventListener('pointerdown',e=>{if(!walk.on)return;walk.drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});
