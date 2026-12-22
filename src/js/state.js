@@ -1,5 +1,7 @@
 // Gemeinsamer Zustand, Parameter und DOM-Helfer. Kein three-Import: dieses Modul
 // darf von ueberall importiert werden, ohne Abhaengigkeitskreise zu erzeugen.
+// Reine Konstanten (ohne Browser-Globals) liegen in consts.js, damit Node-Tests sie laden können.
+export {ORIGIN,PATH,mulberry} from './consts.js';
 export const $=id=>document.getElementById(id);
 // Testmodus für deterministische Screenshots: ?test=1 rendert genau einen Frame
 export const QS=new URLSearchParams(location.search);
@@ -30,9 +32,4 @@ export const state={layout:'bridge',eve:false,night:false,mirror:true,dims:true,
  // Ebenen (A12): unterirdische Ebenen als Ghost einblendbar; Entwässerung ist
  // Building Fabric und standardmässig sichtbar.
  levels:{cellar:false,tech:false,pipes:false,drain:true}};
-// Fester Site-Ursprung (Phase 4, Schritt 1) und Zufahrt (Schritt 10), lokale Haus-Koordinaten.
-// forest.js spart entlang PATH eine Schneise aus, site.js legt dort den Kiesweg.
-export const ORIGIN={x:-3.5,z:-5};
-export const PATH=[[3.5,-6.7],[3.8,-10.5],[2.6,-18],[-2.5,-29],[-13,-46],[-29,-73],[-47,-108],[-66,-150]];
 export const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};

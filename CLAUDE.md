@@ -14,12 +14,12 @@ Interaktiver 3D-Konfigurator für ein modulares Tiny House (3 Module à 7 × 3 m
 ```
 src/index.html     3D-Konfigurator-Shell: Markup, Styles, Importmap, Bootstrap
 src/js/            ES-Module ohne Build-Pipeline: state, scene, materials, forest, assets, site, house, metrics, costs,
-                   sidebar, plan, ui; reine Module finance, sun, geoadmin, score, planexport; Modal planung
+                   sidebar, plan, ui; reine Module consts, terrain, finance, sun, geoadmin, score, planexport; Modal planung
 src/kosten.html    Kostenrechner, Standort-Check, Vorgangsmodell (Vanilla JS)
 src/planung.html   Testseite des Planungs-Modals (im 3D-Konfigurator über Planung-Tab geöffnet)
 docs/PHASE-4.md    Übernahme des claude.ai-Stands in die Module (abgeschlossen 2026-12-21)
 docs/PHASE-5.md    Planungswerkzeuge, Projekt-Score, Kredit-/Grundstücks-Modal, offene Entscheide
-tests/             Unit-Tests (node --test) für reine Module: finance, sun, geoadmin, score, planexport
+tests/             Unit-Tests (node --test) für reine Module: terrain, finance, sun, geoadmin, score, planexport
 src/assets/        CC0-Assets (HDRI, PBR-Texturen); Lizenzmanifest assets.json, LICENSES.md daraus erzeugt
 docs/grundriss-plan.jpg   Originalplan Modul 7000 × 3000 mm (Ceiling Lighting Layout)
 docs/RECHERCHE.md  Recht, Kosten, Finanzierung, Datenquellen mit Links
@@ -37,7 +37,7 @@ package.json       Gepinnte JS-Pakete und npm-Skripte; requirements-dev.txt für
 
 ## Lokal starten und testen
 Versionen sind gepinnt, damit alle Maschinen denselben Stand haben: Node 22 (`.nvmrc`),
-`three` 0.169.0, `postprocessing` 6.39.6 und `maplibre-gl` 6.23.0 (`package.json` + `package-lock.json`), Playwright 1.63.0
+`three` 0.169.0, `postprocessing` 6.39.6, `maplibre-gl` 6.23.0 und `@dgreenheck/ez-tree` 1.1.0 (`package.json` + `package-lock.json`), Playwright 1.63.0
 mit Chromium-Build 1243 (`requirements-dev.txt`, im Projekt-venv `.venv`). Python 3 aus dem System
 reicht (getestet mit 3.13 und 3.15), es bestimmt nur das venv, nicht das Rendering.
 Referenz-Maschine der Baselines: macOS arm64, Chrome for Testing 153.0.8010.12 (Build 1243).
@@ -97,7 +97,8 @@ sie neu.
 - Spiegelglas: `CubeCamera` (512) rendert die Szene ohne Haus, `mat.glass.envMap` nutzt das Ergebnis. Neu rendern über `updateRefl()` nach jedem Umbau/Lichtwechsel.
 - Texturen prozedural per Canvas (`tex`, `boards`, `speckle`), weil die claude.ai-Vorschau keine externen Bilder laden darf. Lokal/selbst gehostet können PBR-Texturen und HDRI genutzt werden.
 - Fotorealismus: CC0-Assets aus `src/assets/` werden asynchron nachgeladen (`loadTex`, `loadSet`, `applyPBR`, `quiet` in `src/js/assets.js`). Fehlt ein Asset, bleibt die prozedurale Textur bzw. der Sky-PMREM stehen - die claude.ai-Vorschau läuft dadurch automatisch im Fallback. HDRI (`assets/hdri/`) liefert `scene.environment`, der Sky-Shader bleibt sichtbarer Hintergrund.
-- Wald: InstancedMesh (Fichten, Laubbäume, Büsche), deterministischer Zufall `mulberry(seed)`.
+- Gelände (`terrain.js`, rein, getestet): `height(x,z)` in Welt-Metern, flache Lichtung bis 34 m, Hügel aus fBm-Gradientenrauschen bis 16 m Amplitude (gestalterische Annahme), Zufahrt als eingeebneter Korridor mit geglättetem Längsprofil. `forest.js`: flache Scheibe mit Terrassenloch plus Hügelring; Bäume, Kiesweg (`site.js`) folgen der Höhe.
+- Wald: InstancedMesh (Fichten, Laubbäume, Büsche), deterministischer Zufall `mulberry(seed)`. Sofort Low-Poly; `upgradeTrees()` ersetzt alles durch EZ-Tree (github.com/dgreenheck/ez-tree, MIT; Rinden CC0 von Poly Haven und texturecan, Blätter MIT) in zwei Detailstufen: voll bis `EZ_R` (55 m, mobil 40 m, wirft Schatten), reduziert dahinter und für Büsche. Budget Wald rund 2.7 Mio. Dreiecke Desktop. Lädt der 4-MB-Build nicht, bleiben die Low-Poly-Bäume; der Testmodus wartet auf das Ergebnis.
 
 ### Koordinaten und Geometrie (vor dem Zentrieren)
 - Konstanten: `L=7`, `W=3`, `BAY=L/4=1.75` (Glasfeldraster), `F=.14` (Rahmenstütze).

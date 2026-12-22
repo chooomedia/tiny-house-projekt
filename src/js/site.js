@@ -5,7 +5,8 @@
 // Koordinaten: lokale Haus-Koordinaten (vor dem Ursprung ORIGIN).
 import * as THREE from 'three';
 import {CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
-import {mulberry,PATH,M} from './state.js';
+import {mulberry,PATH,M,ORIGIN} from './state.js';
+import {height} from './terrain.js';
 import {mat,boardUV} from './materials.js';
 
 const {L}=M;
@@ -74,7 +75,7 @@ export function studio(g,lab,kx,kz,rk,yF,yC,sx,sz){
 // Kiesband entlang einer Mittellinie (CatmullRom), Breite w
 function ribbon(pts,w,y){const c=new THREE.CatmullRomCurve3(pts.map(p=>V3(p[0],0,p[1]))),n=260,pos=[],uv=[],idx=[];let len=0,prev=null;
  for(let i=0;i<=n;i++){const t=i/n,p=c.getPoint(t),tg=c.getTangent(t),nx=-tg.z,nz=tg.x,l=Math.hypot(nx,nz);if(prev)len+=p.distanceTo(prev);prev=p;
-  for(const s of[-1,1]){pos.push(p.x+nx/l*w/2*s,y,p.z+nz/l*w/2*s);uv.push((s+1)/2*w/3,len/3)}
+  for(const s of[-1,1]){const vx=p.x+nx/l*w/2*s,vz=p.z+nz/l*w/2*s;pos.push(vx,y+height(vx+ORIGIN.x,vz+ORIGIN.z),vz);uv.push((s+1)/2*w/3,len/3)}
   if(i<n){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
  if(g.attributes.normal.getY(0)<0){idx.reverse();g.setIndex(idx);g.computeVertexNormals()}

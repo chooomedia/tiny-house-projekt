@@ -21,6 +21,7 @@
     "smoke:planung": ".venv/bin/python tools/planung-smoke.py --offline"
   },
   "devDependencies": {
+    "@dgreenheck/ez-tree": "1.1.0",
     "maplibre-gl": "6.23.0",
     "postprocessing": "6.39.6",
     "three": "0.169.0"

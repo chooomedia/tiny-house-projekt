@@ -7,6 +7,7 @@ import {renderer,scene,camera,labels,controls,sunL,hemi,sky,envScene,envSky,pmre
 import {mat,applyGlass} from './materials.js';
 import {assetsSettled,hdri,hdriEve} from './assets.js';
 import {build,updateRefl,applyLevels,lamps,leds,dims,house,kellerC,site} from './house.js';
+import {upgradeTrees} from './forest.js';
 import {initSidebar,syncAll,sync,renderAreas,renderCost} from './sidebar.js';
 import {initPlan,renderPlan,sunNow,walkStart,walkTick,walking,onBuild,badge,planExport,planImport,PLAN_DEF} from './plan.js';
 
@@ -120,12 +121,14 @@ function start(d){
  initSidebar(app);initPlan(app);
  if(TEST)state.plan={...PLAN_DEF,steps:{},badges:{},variants:[],seen:{}};
  resize();build();applyLight();renderAreas();renderCost();syncAll();
+ // EZ-Bäume nachladen (4 MB, Texturen eingebettet); bei Fehler bleiben die Low-Poly-Bäume.
+ const treesSettled=upgradeTrees().then(()=>{updateRefl();renderer.shadowMap.needsUpdate=true;dirty=true}).catch(e=>console.warn('EZ-Tree nicht geladen, Low-Poly-Bäume bleiben:',e?.message||e));
 
  if(TEST){
   // Genau ein Frame nach allen Assets und Fonts: kein Loop, kein Tween, keine Damping-Reste
   const k=VIEWS[QS.get('view')]?QS.get('view'):'ecke';
   go(k,true);$('load').remove();
-  (async()=>{await assetsSettled;await document.fonts.ready;
+  (async()=>{await assetsSettled;await treesSettled;await document.fonts.ready;
    controls.update();renderNow();labels.render(scene,camera);scaleTxt();
    // Flimmer-Gate-Hook (tools/shot.py, A16): minimal um das Ziel orbit,
    // erneut rendern und renderer.info auslesen - nur im Testmodus.
