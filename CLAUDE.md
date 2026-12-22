@@ -150,6 +150,12 @@ State + Parameter werden über `window.claude.hot.snapshot` gesichert (nur in cl
 2. Keller: "weisse Wanne" bleibt Option (Bauingenieur bestätigen, `docs/research/keller.md`); Keller-Ø und -Tiefe sind Annahmen (F2: 2.2 m licht).
 3. Reale Modulhöhe und Herstellerdaten (Statik, Dämmung, Elektro); Pfostenraster als eigener Parameter (F5) erst mit Herstellerdaten.
 
+## claude.ai-Artifact
+Es gibt nur eine Quelle: `src/`. Das Artifact "Tiny House 3D im Wald" (claude.ai) wird mit dem kompletten
+Inhalt von `src/` ersetzt (index.html, js/, assets/, kosten.html, planung.html), keine eigene Single-File-Version.
+Im Artifact blockiert die CSP externe Abrufe ausser den Importmap-Paketen; Grundstückskarte und Bauzonen
+(geo.admin) zeigen dort ihren Fallback.
+
 ## Phase 4 (abgeschlossen 2026-12-21)
 Der claude.ai-Stand ist in den Modulen; `src/artifact.html` ist gelöscht. Bewusste Abweichungen zum claude.ai-Artifact: Segel ohne Masten, LED-Modell `state.led`, Ebenen-Namen `cellar/tech/pipes/drain`, PV als Freifeld, PBR-Texturen, Kellertiefe 2.55 m. Baselines nach diesem Stand auf der Referenz-Maschine neu erzeugen (`npm run gate:baseline`, eigener Commit).
 
